@@ -13,3 +13,11 @@ Implemented in source: runtime greybox, direct LAN host/join, first-person contr
 GitHub Actions also passed the standalone rules smoke job for 2756a21. The development checkpoint is deliberately unverified in Unity. The existing installer is downloading; the first build queue is waiting and may expire before installation finishes. Do not restart either blindly.
 
 APK verification tooling: Verify-Android.ps1 was exercised with three disposable local checks: a missing file and an unsigned fixture were refused; a signed structural fixture with the expected package, launch declaration and ARM64 ELF headers passed and emitted size and SHA-256. This fixture is not a game build and was never installed. Build-Android.ps1 records pre-build source commit and Unity-input status in the build-log .source.json sidecar. Next gate is the real Unity APK.
+
+## Initial Android build attempt: 2026-12-05 17:00 UTC
+
+- Installed and checked Unity 6000.3.28f1 (8f082d2fe476), Android Build Support, SDK Build Tools 36.0.0, SDK platforms 34-37, NDK 27.2.12479018 (r27c), and bundled OpenJDK 17.0.18.
+- The 45-minute original build queue expired before install completed. The scheduled follow-up launched the first actual batch build after verifying the tools and absence of a running Editor.
+- Source: bb89b2bde3f50bbc068ea3054cd265e2bdf49c12; Unity inputs clean at launch, as recorded in Logs/FirstAndroidBuild.log.source.json.
+- Build failed before script compilation or scene generation. Logs/FirstAndroidBuild.log: "No valid Unity Editor license found. Please activate your license." Unity exit code 198. Android APK: not generated. Network/session tests: not run. ADB: zero authorized devices.
+- Blocker: owner must sign in to Unity Hub on the development laptop and confirm an active eligible Unity Personal or existing applicable license. No blind retries. After activation, build with tools/Build-Android.ps1 using a new log path so the first failure is preserved.
