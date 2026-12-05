@@ -39,7 +39,7 @@ namespace SevenDays
             GUI.matrix = Matrix4x4.Scale(new Vector3(s,s,1));
             float width = Mathf.Min(360,Screen.width/s-32);
             GUILayout.BeginArea(new Rect((Screen.width/s-width)*.5f,Screen.height/s*.18f,width,270), GUI.skin.box);
-            GUILayout.Label("SEVEN DAYS");
+            GUILayout.Label("RIDEHLI");
             GUILayout.Label("The living know the questions. The dead know the answers.");
             if (GUILayout.Button("Play offline", GUILayout.Height(52))) Open(false,false);
             GUILayout.Label("No internet, account or session needed.");

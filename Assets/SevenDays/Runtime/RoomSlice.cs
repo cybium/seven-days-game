@@ -450,7 +450,7 @@ namespace SevenDays
             GUI.matrix=Matrix4x4.Scale(new Vector3(scale,scale,1));
             GUILayout.BeginArea(new Rect(12,12,Mathf.Min(535,Screen.width/scale-24),320),GUI.skin.box);
             if(!net.IsListening) {
-                GUILayout.Label("SEVEN DAYS  |  LAN greybox");
+                GUILayout.Label("RIDEHLI  |  LAN greybox");
                 if(GUILayout.Button("Host room")) StartNet(true);
                 address=GUILayout.TextField(address,45);
                 if(GUILayout.Button("Join host by LAN IP")) StartNet(false);
