@@ -31,6 +31,24 @@ $LogPath = Resolve-ProjectPath $LogPath
 if ($LogPath -ieq $ApkPath) { throw '-LogPath must be different from -ApkPath.' }
 New-Item -ItemType Directory -Force -Path (Split-Path -Parent $LogPath) | Out-Null
 
+# Record the source before Unity can create settings or asset metadata.
+$head = 'unknown'
+$workingSource = @()
+if (Get-Command git -ErrorAction SilentlyContinue) {
+    $id = & git -C $project rev-parse --verify HEAD 2>$null
+    if ($LASTEXITCODE -eq 0) {
+        $head = $id
+        $workingSource = @(& git -C $project status --porcelain -- Assets Packages ProjectSettings tools/Build-Android.ps1)
+    }
+}
+@{
+    SourceCommit = $head
+    UnityInputsCleanAtStart = ($head -ne 'unknown' -and $workingSource.Count -eq 0)
+    ChangedUnityInputs = $workingSource
+    StartedUtc = [DateTime]::UtcNow.ToString('o')
+    Apk = $ApkPath
+} | ConvertTo-Json | Set-Content -LiteralPath ($LogPath + '.source.json') -Encoding UTF8
+
 # Start-Process joins ArgumentList entries; quote paths explicitly for Windows.
 $unityArgs = @(
     '-batchmode', '-nographics', '-quit', '-projectPath', ('"{0}"' -f $project),
