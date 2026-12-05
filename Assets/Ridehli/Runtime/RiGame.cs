@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using Ridehli.Core;
@@ -87,6 +87,11 @@ namespace Ridehli
 
         void Awake()
         {
+            // Deliberate battery/thermal choice: a locked 30 fps is the phone's display rate and
+            // stays cool on the Infinix.  Unity defaults to 30 on Android, but state it so a
+            // platform default change cannot silently uncap it.
+            Application.targetFrameRate = 30;
+            QualitySettings.vSyncCount = 0;
             RiAudio.Init();
             zones.AddRange(FindObjectsByType<ZoneVolume>(FindObjectsSortMode.None));
             doors.AddRange(FindObjectsByType<DoorInteract>(FindObjectsSortMode.None));
@@ -104,7 +109,10 @@ namespace Ridehli
         void Start()
         {
             foreach (string arg in Environment.GetCommandLineArgs())
+            {
                 if (arg == "-ridehliNightSmoke") SmokeMode = true;
+                else if (arg != null && arg.StartsWith("-ridehliShot:")) shotName = arg.Substring("-ridehliShot:".Length);
+            }
 
             if (hud != null) hud.ShowMenu();
             if (player != null) player.SetFrozen(true);
@@ -112,6 +120,100 @@ namespace Ridehli
             {
                 StartCoroutine(SmokeRoutine());
             }
+            else if (!string.IsNullOrEmpty(shotName))
+            {
+                StartCoroutine(ShotRoutine(shotName));
+            }
+        }
+
+        // ---------------------------------------------------------------- device screenshots
+
+        string shotName;
+
+        /// <summary>
+        /// Device-only staging for screenshots: -ridehliShot:hall|halloff|kitchen|entity|answer|
+        /// cleared|end.  Fast-forwards the briefing, parks the camera and leaves it there so the
+        /// shell can screencap the real frame.
+        /// </summary>
+        IEnumerator ShotRoutine(string shot)
+        {
+            yield return new WaitForSeconds(0.3f);
+            PlayPressed();
+            bool briefingShot = shot == "entity" || shot == "entitylit";
+            if (!briefingShot)
+            {
+                Time.timeScale = 8f;
+                float limit = Time.realtimeSinceStartup + 8f;
+                while (Time.realtimeSinceStartup < limit &&
+                       (Session == null || Session.Director.Phase != NightPhase.PowerCut))
+                    yield return null;
+                Time.timeScale = 1f;
+            }
+            else
+            {
+                yield return new WaitForSeconds(0.4f);
+            }
+            if (entity != null) entity.SetMotorEnabled(false);
+
+            switch (shot)
+            {
+                case "halloff":
+                    Place(new Vector3(0f, 0.05f, 3.4f), 0f);
+                    break;
+                case "hall":
+                    Place(new Vector3(0f, 0.05f, 3.4f), 0f);
+                    player.SetTorch(true);
+                    break;
+                case "hallback":
+                    Place(new Vector3(0f, 0.05f, 4.6f), 180f);
+                    player.SetTorch(true);
+                    break;
+                case "kitchen":
+                    Place(new Vector3(1.75f, 0.05f, 3.7f), 0f);
+                    player.SetTorch(true);
+                    break;
+                case "entity":
+                    Place(new Vector3(0f, 0.05f, 1.2f), 0f);
+                    player.SetTorch(true);
+                    if (entity != null)
+                    {
+                        Vector3 ahead = player.transform.position + player.transform.forward * 3.45f;
+                        entity.transform.position = ahead;
+                        Session.MoveEntity(ZoneVolume.IdAt(ahead), ahead.x, ahead.z);
+                    }
+                    break;
+                case "answer":
+                    Place(computer != null ? computer.position + new Vector3(0f, 0f, 1.0f) : Vector3.zero, 180f);
+                    if (ActiveEvidenceZone >= 0)
+                        for (int i = 0; i < evidenceSpots.Count; i++)
+                            if (evidenceSpots[i].zoneId == ActiveEvidenceZone) { evidenceSpots[i].Activate(this); break; }
+                    UseComputer();
+                    break;
+                case "cleared":
+                    Place(computer != null ? computer.position + new Vector3(0f, 0f, 1.0f) : Vector3.zero, 180f);
+                    if (ActiveEvidenceZone >= 0)
+                        for (int i = 0; i < evidenceSpots.Count; i++)
+                            if (evidenceSpots[i].zoneId == ActiveEvidenceZone) { evidenceSpots[i].Activate(this); break; }
+                    UseComputer();
+                    yield return null;
+                    if (Session.Riddle != null) AnswerPressed(Session.Riddle.CorrectIndex);
+                    break;
+                case "end":
+                    Place(computer != null ? computer.position + new Vector3(0f, 0f, 1.0f) : Vector3.zero, 180f);
+                    yield return null;
+                    BeginCaught();
+                    yield return new WaitForSeconds(3f);
+                    break;
+            }
+            Log("[RIDEHLI-SHOT] " + shot + " phase=" + Session.Director.Phase +
+                " torch=" + (player != null && player.TorchOn) + " zone=" + ZoneVolume.IdAt(player.transform.position));
+        }
+
+        void Place(Vector3 position, float yaw)
+        {
+            if (player == null) return;
+            player.Teleport(position, yaw);
+            ReportPlayer();
         }
 
         // ---------------------------------------------------------------- run lifecycle
@@ -242,6 +344,7 @@ namespace Ridehli
             UpdateCatchCheck();
             UpdatePresentation(dt);
             UpdateInteract();
+            if (hud != null && player != null) hud.RefreshTorch(player.TorchOn);
             UpdateAudio(dt);
             UpdateShake(dt);
         }
@@ -280,6 +383,10 @@ namespace Ridehli
         {
             if (caughtShown) return;
             caughtShown = true;
+            if (player != null && entity != null)
+                Log("[RIDEHLI] caught night=" + (Session != null ? Session.Director.Night : 0) +
+                    " distance=" + Vector3.Distance(entity.transform.position, player.transform.position).ToString("0.00") +
+                    " hidden=" + IsHiding);
             if (player != null) player.SetFrozen(true);
             if (hud != null)
             {
@@ -541,6 +648,9 @@ namespace Ridehli
             }
             if (phase == NightPhase.PowerCut && carriedId != null)
             {
+                // The interact key/button can fire in the same frame as a teleport (hide spot,
+                // smoke script), so refresh the survivor's zone before the safe-room check.
+                ReportPlayer();
                 if (Session.DeliverEvidence(SurvivorId))
                 {
                     carriedId = null;
@@ -832,16 +942,17 @@ namespace Ridehli
                 active.Activate(this);
             }
             Check("evidence carried", HasEvidence);
-            if (player != null && computer != null) player.Teleport(computer.position + new Vector3(0f, 0f, -1.1f), 0f);
+            if (player != null && computer != null) player.Teleport(computer.position + new Vector3(0f, 0f, 1.0f), 180f);
             UseComputer();
             yield return new WaitForSeconds(0.15f);
-            Check("answer sheet opened", Session.Director.Phase == NightPhase.Answering);
+            Check("answer sheet opened", Session.Director.Phase == NightPhase.Answering,
+                "phase=" + Session.Director.Phase + " zone=" + Session.GetSurvivor(SurvivorId).Zone);
 
             int wrong = (Session.Riddle.CorrectIndex + 1) % 4;
             AnswerPressed(wrong);
             yield return new WaitForSeconds(0.1f);
             Check("wrong answer starts penalty hunt", Session.Director.Phase == NightPhase.PenaltyHunt);
-            yield return new WaitForSeconds(3.2f / 8f);
+            yield return new WaitForSeconds(3.2f);
             Check("safe room unsafe after warning", !Session.Director.SafeRoomSafe, "warningLeft=" + Session.Director.WarningLeft.ToString("0.00"));
 
             yield return WaitNightPhase(2, NightPhase.Briefing, 12f);
@@ -874,30 +985,38 @@ namespace Ridehli
                 yield return new WaitForSeconds(0.3f);
                 bool caughtHidden = Session.TryCatch(SurvivorId, 0.1f);
                 Check("hidden player cannot be caught at zero distance", !caughtHidden && Session.GetSurvivor(SurvivorId).Hidden);
+                // Step out with the entity still parked on the cupboard would catch us on the next
+                // frame (distance 0, not hidden); real players walk away first. Move it off first.
+                Session.MoveEntity(Flat.FindZone("Kitchen").Id, 1.1f, 4.4f);
+                if (entity != null) entity.transform.position = new Vector3(1.1f, 0f, 4.4f);
                 LeaveHide();
+                yield return new WaitForSeconds(0.2f);
+                Check("still alive after leaving a covered hide spot", Session.GetSurvivor(SurvivorId).Alive);
             }
             else Check("almirah hide spot found", false);
 
             // Night 2: deliver and answer correctly.
             for (int i = 0; i < evidenceSpots.Count; i++)
                 if (evidenceSpots[i].zoneId == ActiveEvidenceZone) { evidenceSpots[i].Activate(this); break; }
-            if (player != null && computer != null) player.Teleport(computer.position + new Vector3(0f, 0f, -1.1f), 0f);
+            if (player != null && computer != null) player.Teleport(computer.position + new Vector3(0f, 0f, 1.0f), 180f);
             UseComputer();
             yield return new WaitForSeconds(0.15f);
             AnswerPressed(Session.Riddle.CorrectIndex);
             yield return new WaitForSeconds(0.2f);
             Check("correct answer clears night 2", Session.Director.Cleared || Session.Director.Phase == NightPhase.NightCleared ||
-                Session.Director.Phase == NightPhase.NightEnded || Session.Director.Night == 3);
+                Session.Director.Phase == NightPhase.NightEnded || Session.Director.Night == 3,
+                "phase=" + Session.Director.Phase + " correct=" + Session.Run.CorrectAnswers);
 
             yield return WaitNightPhase(3, NightPhase.PowerCut, 14f);
             Check("night 3 reached", Session.Director.Night == 3);
             for (int i = 0; i < evidenceSpots.Count; i++)
                 if (evidenceSpots[i].zoneId == ActiveEvidenceZone) { evidenceSpots[i].Activate(this); break; }
-            if (player != null && computer != null) player.Teleport(computer.position + new Vector3(0f, 0f, -1.1f), 0f);
+            if (player != null && computer != null) player.Teleport(computer.position + new Vector3(0f, 0f, 1.0f), 180f);
             UseComputer();
             yield return new WaitForSeconds(0.15f);
             AnswerPressed(Session.Riddle.CorrectIndex);
-            yield return new WaitForSeconds(0.5f);
+            float resultLimit = Time.realtimeSinceStartup + 8f;
+            while (!Session.Run.IsOver && Time.realtimeSinceStartup < resultLimit) yield return null;
             Check("run reached a result", Session.Run.IsOver, "outcome=" + Session.Run.Outcome + " correct=" + Session.Run.CorrectAnswers);
 
             Time.timeScale = 1f;

@@ -47,11 +47,18 @@ namespace Ridehli
         public Vector3 Eye { get { return head != null ? head.position : transform.position + Vector3.up * 1.6f; } }
         public Vector3 Forward { get { return head != null ? head.forward : transform.forward; } }
 
+        float torchIntensity = 9f;
+
         void Awake()
         {
             controller = GetComponent<CharacterController>();
             yaw = transform.eulerAngles.y;
-            if (torch != null) torch.enabled = false;
+            if (torch != null)
+            {
+                if (torch.intensity > 0f) torchIntensity = torch.intensity;
+                torch.enabled = false;
+                torch.intensity = 0f;
+            }
         }
 
         public void SetFrozen(bool value)
@@ -220,16 +227,25 @@ namespace Ridehli
         public void ToggleTorch()
         {
             if (hiddenIn) return;
-            TorchOn = !TorchOn;
-            if (torch != null) torch.enabled = TorchOn;
+            SetTorch(!TorchOn);
+        }
+
+        /// <summary>Single place that switches the beam and the HUD, so they can never disagree.</summary>
+        public void SetTorch(bool on)
+        {
+            if (on && hiddenIn) on = false;
+            TorchOn = on;
+            if (torch != null)
+            {
+                torch.enabled = TorchOn;
+                torch.intensity = TorchOn ? torchIntensity : 0f;
+            }
             if (game != null) game.Hud.RefreshTorch(TorchOn);
         }
 
         public void ForceTorchOff()
         {
-            TorchOn = false;
-            if (torch != null) torch.enabled = false;
-            if (game != null) game.Hud.RefreshTorch(false);
+            SetTorch(false);
         }
 
         public void ToggleSneak()

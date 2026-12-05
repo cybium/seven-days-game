@@ -33,6 +33,7 @@ namespace Ridehli
         Text torchLabel, sneakLabel, interactLabel;
         RectTransform stickRoot, stickKnob;
         float toastUntil;
+        bool torchShown;
 
         static Sprite circleSprite;
         static Sprite vignetteSprite;
@@ -173,10 +174,10 @@ namespace Ridehli
         void BuildAnswer()
         {
             answerPanel = Panel("Answer", canvasRect, Vector2.zero, Vector2.one, Vector2.zero, new Color(0.01f, 0.015f, 0.02f, 0.88f));
-            answerTitle = AddText(answerPanel.transform, "AnswerTitle", TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -70f),
-                new Vector2(1900f, 200f), 34, new Color(0.9f, 0.88f, 0.82f));
-            answerTimerLabel = AddText(answerPanel.transform, "AnswerTimer", TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(0f, -286f),
-                new Vector2(600f, 56f), 40, new Color(0.95f, 0.7f, 0.35f));
+            answerTitle = AddText(answerPanel.transform, "AnswerTitle", TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -150f),
+                new Vector2(1800f, 260f), 34, new Color(0.9f, 0.88f, 0.82f));
+            answerTimerLabel = AddText(answerPanel.transform, "AnswerTimer", TextAnchor.MiddleCenter, new Vector2(1f, 1f), new Vector2(-180f, -76f),
+                new Vector2(300f, 56f), 40, new Color(0.95f, 0.7f, 0.35f));
 
             Vector2 buttonSize2 = new Vector2(900f, 150f);
             for (int i = 0; i < 4; i++)
@@ -349,6 +350,8 @@ namespace Ridehli
 
         public void RefreshTorch(bool on)
         {
+            if (torchShown == on && torchLabel != null && torchImage != null) return;
+            torchShown = on;
             if (torchImage != null) torchImage.color = on ? new Color(0.85f, 0.62f, 0.24f, 0.95f) : new Color(0.16f, 0.17f, 0.18f, 0.88f);
             if (torchLabel != null) torchLabel.text = on ? "TORCH ON" : "TORCH";
         }

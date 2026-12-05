@@ -79,6 +79,8 @@ namespace Ridehli.EditorTools
             mats = FlatSpikeAssets.EnsureMaterials();
             var profile = FlatSpikeAssets.EnsureVolumeProfile();
             BuildExtraMaterials();
+            EnsureBackdropMaterials();
+            neighbourWindows.Clear();
 
             meshCounter = 0;
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -95,6 +97,7 @@ namespace Ridehli.EditorTools
             lightsOn = Group(root, "LightsOn");
             livingWarm = Group(root, "LivingWarm");
             systems = Group(root, "Systems");
+            outside = Group(root, "Outside");
             playerRoot = Group(root, "Player");
             entityRoot = Group(root, "Entity");
 
@@ -114,6 +117,12 @@ namespace Ridehli.EditorTools
             BuildEntity();
             BuildProbes();
             BuildNavMesh();
+
+            var backdropGo = new GameObject("Backdrop");
+            backdropGo.transform.SetParent(systems, false);
+            var backdrop = backdropGo.AddComponent<RiBackdrop>();
+            backdrop.game = game;
+            backdrop.neighbourWindows = neighbourWindows.ToArray();
 
             RenderSettings.skybox = null;
             RenderSettings.ambientMode = AmbientMode.Flat;
@@ -372,6 +381,83 @@ namespace Ridehli.EditorTools
                 Box(structure, name + "Mullion", center, new Vector3(0.06f, size.y, 0.04f), frame, 1f, false);
                 for (int i = 0; i < 3; i++)
                     Box(structure, name + "Grille" + i, center + new Vector3(-0.04f, 0f, -half.z + size.z * (i + 1) / 4f), new Vector3(0.022f, size.y, 0.022f), mats.Grid, 1f, false);
+            }
+            Backdrop(name, center, size, alongZ);
+        }
+
+        // ---------------------------------------------------------------- outside the windows
+
+        static readonly List<Renderer> neighbourWindows = new List<Renderer>();
+        static Transform outside;
+        static Material skyTop, skyMid, skyHorizon, blockMat, windowWarm, windowInverter;
+
+        static Material UnlitMaterial(string name, Color color)
+        {
+            string path = FlatSpikeAssets.RidehliRoot + "/Art/Backdrop/" + name + ".mat";
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(Directory.GetCurrentDirectory(), path)));
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                material = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+                AssetDatabase.CreateAsset(material, path);
+            }
+            material.SetColor("_BaseColor", color);
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        static void EnsureBackdropMaterials()
+        {
+            skyTop = UnlitMaterial("NightSkyTop", new Color(0.012f, 0.02f, 0.05f));
+            skyMid = UnlitMaterial("NightSkyMid", new Color(0.03f, 0.045f, 0.095f));
+            skyHorizon = UnlitMaterial("NightSkyHorizon", new Color(0.07f, 0.075f, 0.12f)); // sodium haze
+            blockMat = UnlitMaterial("NightBlock", new Color(0.016f, 0.02f, 0.032f));
+            windowWarm = UnlitMaterial("NightWindowWarm", new Color(0.95f, 0.6f, 0.24f));
+            windowInverter = UnlitMaterial("NightWindowInverter", new Color(0.85f, 0.78f, 0.5f));
+        }
+
+        /// <summary>Cheap night backdrop for one window: three sky bands, two blocks, lit windows.</summary>
+        static void Backdrop(string name, Vector3 center, Vector3 size, bool alongZ)
+        {
+            if (outside == null) return;
+            Vector3 outDir = alongZ
+                ? new Vector3(Mathf.Sign(center.x == 0f ? 1f : center.x), 0f, 0f)
+                : new Vector3(0f, 0f, Mathf.Sign(center.z == 0f ? 1f : center.z));
+            Vector3 along = alongZ ? Vector3.forward : Vector3.right;
+            Vector3 thick = alongZ ? new Vector3(0.02f, 0f, 0f) : new Vector3(0f, 0f, 0.02f);
+
+            // Sky: three horizontal bands, darkest at the top (unlit, so this is the night colour).
+            for (int i = 0; i < 3; i++)
+            {
+                Material band = i == 0 ? skyHorizon : i == 1 ? skyMid : skyTop;
+                Vector3 bandCenter = center + outDir * 15f + Vector3.up * (-2.6f + i * 2.6f);
+                Vector3 bandSize = thick + Vector3.up * 2.7f + along * 40f;
+                Box(outside, name + "Sky" + i, bandCenter, bandSize, band, 1f, false, false);
+            }
+
+            // A nearer block straight ahead and a taller one off to the side.
+            Vector3 blockCenter = center + outDir * 6.5f + Vector3.up * 1.4f;
+            Vector3 blockSize = thick * 20f + Vector3.up * 12f + along * 14f;
+            Box(outside, name + "BlockA", blockCenter, blockSize, blockMat, 1f, false, false);
+            Vector3 sideBlockCenter = center + outDir * 9f + along * 9f + Vector3.up * 2.2f;
+            Vector3 sideBlockSize = thick * 20f + Vector3.up * 16f + along * 10f;
+            Box(outside, name + "BlockB", sideBlockCenter, sideBlockSize, blockMat, 1f, false, false);
+
+            // Lit flats on the near block: five go out with the power cut, two run on inverters.
+            for (int i = 0; i < 7; i++)
+            {
+                bool inverter = i >= 5;
+                float side = (i % 4 - 1.5f) * 2.1f;
+                float height = -1.6f + (i / 4) * 2.3f + (inverter ? -0.9f : 0f);
+                Vector3 pane = blockCenter - outDir * 0.33f + along * side + Vector3.up * height;
+                Vector3 paneSize = thick * 2f + Vector3.up * 0.7f + along * 1.1f;
+                GameObject go = Box(outside, name + "Pane" + i, pane, paneSize,
+                    inverter ? windowInverter : windowWarm, 1f, false, false);
+                if (!inverter)
+                {
+                    var renderer = go.GetComponent<Renderer>();
+                    if (renderer != null) neighbourWindows.Add(renderer);
+                }
             }
         }
 
