@@ -1,0 +1,128 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEditor.Build;
+using UnityEditor.Build.Reporting;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+namespace SevenDays.Editor
+{
+    public static class BuildTools
+    {
+        private const string SceneFolder = "Assets/SevenDays/Scenes";
+        private const string ScenePath = SceneFolder + "/Greybox.unity";
+        private const string DefaultApk = "Builds/Android/SevenDays-debug.apk";
+
+        [MenuItem("Seven Days/Open or Create Greybox")]
+        public static void OpenOrCreateGreybox()
+        {
+            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+                return;
+
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath) != null)
+            {
+                EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+                return;
+            }
+
+            if (!AssetDatabase.IsValidFolder(SceneFolder))
+                AssetDatabase.CreateFolder("Assets/SevenDays", "Scenes");
+
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            new GameObject("Seven Days").AddComponent<global::SevenDays.RoomSlice>();
+            if (!EditorSceneManager.SaveScene(scene, ScenePath))
+                throw new IOException("Could not save the greybox at " + ScenePath);
+        }
+
+        public static void BuildAndroid()
+        {
+            try
+            {
+                BuildAndroidOrThrow();
+            }
+            catch (Exception failure)
+            {
+                Debug.LogException(failure);
+                if (Application.isBatchMode)
+                {
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                throw;
+            }
+
+            if (Application.isBatchMode)
+                EditorApplication.Exit(0);
+        }
+
+        private static void BuildAndroidOrThrow()
+        {
+            if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Android, BuildTarget.Android))
+                throw new InvalidOperationException("Install Unity Android Build Support, SDK/NDK Tools and OpenJDK.");
+            if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android)
+                throw new InvalidOperationException("Launch Unity batch mode with -buildTarget Android.");
+
+            string apk = ResolveApkPath();
+            Directory.CreateDirectory(Path.GetDirectoryName(apk));
+            OpenOrCreateGreybox();
+            if (UnityEngine.Object.FindFirstObjectByType<global::SevenDays.RoomSlice>() == null)
+                throw new InvalidOperationException(ScenePath + " must contain an active RoomSlice.");
+
+            bool oldBundle = EditorUserBuildSettings.buildAppBundle;
+            bool oldExportProject = EditorUserBuildSettings.exportAsGoogleAndroidProject;
+            bool oldCustomKeystore = PlayerSettings.Android.useCustomKeystore;
+            var oldArchitectures = PlayerSettings.Android.targetArchitectures;
+            var oldBackend = PlayerSettings.GetScriptingBackend(NamedBuildTarget.Android);
+            string oldIdentifier = PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.Android);
+            try
+            {
+                EditorUserBuildSettings.buildAppBundle = false;
+                EditorUserBuildSettings.exportAsGoogleAndroidProject = false;
+                PlayerSettings.Android.useCustomKeystore = false;
+                PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
+                PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+                PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.cybium.sevendays");
+
+                var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+                {
+                    target = BuildTarget.Android,
+                    scenes = new[] { ScenePath },
+                    locationPathName = apk,
+                    options = BuildOptions.Development | BuildOptions.CompressWithLz4
+                });
+                if (report.summary.result != BuildResult.Succeeded ||
+                    !File.Exists(apk) || new FileInfo(apk).Length == 0)
+                    throw new InvalidOperationException("Android build " + report.summary.result +
+                        "; reported errors: " + report.summary.totalErrors + ". See the Unity build log.");
+
+                Debug.Log("Seven Days debug APK: " + apk + " (" + new FileInfo(apk).Length + " bytes)");
+            }
+            finally
+            {
+                EditorUserBuildSettings.buildAppBundle = oldBundle;
+                EditorUserBuildSettings.exportAsGoogleAndroidProject = oldExportProject;
+                PlayerSettings.Android.useCustomKeystore = oldCustomKeystore;
+                PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, oldBackend);
+                PlayerSettings.Android.targetArchitectures = oldArchitectures;
+                PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, oldIdentifier);
+            }
+        }
+
+        private static string ResolveApkPath()
+        {
+            string[] args = Environment.GetCommandLineArgs();
+            string value = DefaultApk;
+            int index = Array.IndexOf(args, "-sevenDaysApkPath");
+            if (index >= 0)
+            {
+                if (index + 1 >= args.Length || string.IsNullOrWhiteSpace(args[index + 1]))
+                    throw new ArgumentException("-sevenDaysApkPath requires an APK path.");
+                value = args[index + 1];
+            }
+            if (!string.Equals(Path.GetExtension(value), ".apk", StringComparison.OrdinalIgnoreCase))
+                throw new ArgumentException("Seven Days build output must end in .apk.");
+            return Path.GetFullPath(Path.Combine(Path.GetDirectoryName(Application.dataPath), value));
+        }
+    }
+}

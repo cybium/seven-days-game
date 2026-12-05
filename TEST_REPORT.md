@@ -5,3 +5,9 @@ Verified on the development host: Windows HP 245 G9, Ryzen 3 5425U (4 cores/8 th
 Not yet verified: editor licensing, Unity compilation, Android APK, device install, two-player LAN, gameplay loop or performance.
 
 Windows PowerShell compiled RoundRules.cs via Add-Type and passed 15/15 smoke checks covering answer variants and deterministic noise-weighted selection. This is not a Unity or multiplayer test.
+
+## Local greybox work in progress
+
+Implemented in source: runtime greybox, direct LAN host/join, first-person controls, three typed riddles, per-player day visuals, a scripted TV clue placeholder, weighted hunt, death and knock-based ghost signalling, exit eligibility and reset, plus batch Android build tooling. This code is not yet compiled by Unity. No APK or device playtest exists. The Windows shell saw zero authorized ADB devices. PowerShell parsed the build helper and its missing-Editor path failed as expected.
+
+GitHub Actions also passed the standalone rules smoke job for 2756a21. The development checkpoint is deliberately unverified in Unity. The existing installer is downloading; the first build queue is waiting and may expire before installation finishes. Do not restart either blindly.
