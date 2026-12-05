@@ -1,0 +1,10 @@
+﻿# Unity Build Automation Android pilot
+
+Use this branch for milestone APKs only, not per-commit cloud builds. The local Android build remains independent until an independently verified hosted APK exists.
+
+- First choice: Windows 11 24H2 Micro (8 vCPUs, 16 GB RAM, 200 included Windows Micro minutes monthly). Mac Standard on a listed macOS builder is an Android fallback with its separate 100 included minutes. Linux Micro is priced in the DevOps allowance, but the Build Automation Android matrix and live Unity version/platform tooling did not list a Linux builder for this target.
+- Exact project version: 6000.3.28f1, scene Assets/SevenDays/Scenes/Greybox.unity, Android ARM64 IL2CPP, GLES3, application ID com.cybium.sevendays, project target SDK 36. At configuration, check the builder's advertised SDK maximum and select it per Unity's SDK compatibility table. Debug APK only, not a store app bundle or release key.
+- Dry-run validated the Windows Micro label win11_micro_v1, Library cache, manual triggers (autoBuild false), and the greybox scene. Before using the target, verify current remaining organization quota, machine availability for the exact Editor version, and pay-as-you-go remains disabled. No account-specific settings or credential values belong in Git.
+- Keep library-only caching, no scheduled or automatic builds, one Windows Micro job at a time, and retain only relevant milestone artifacts. Record actual build minutes to budget later milestones. Keep the GameCI branch for portable rules and dependency preflight, with the hosted Unity step gated on a supported license.
+
+Sources: [builder OS matrix](https://docs.unity.com/en-us/build-automation/reference/supported-platforms-on-each-builder-os), [machine specifications](https://docs.unity.com/en-us/build-automation/optimize-build-speed/choose-machine-specification), [SDK reference](https://docs.unity.com/en-us/build-automation/reference/available-android-sdk-versions), [DevOps free plan](https://docs.unity.com/en-us/devops/pricing/free-plan).
