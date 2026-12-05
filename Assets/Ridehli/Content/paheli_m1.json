@@ -1,0 +1,138 @@
+{
+  "version": 1,
+  "note": "M1 curated set. Evidence never in the LivingRoom (safe room). options[].hi = Hinglish, options[].en = English.",
+  "paheli": [
+    {
+      "id": "cooker",
+      "difficulty": 2,
+      "hi": "Seeti bajaati hoon, par na referee hoon na rail.\nJitna andar dabaav badhe, utna jaldi khaana.\nMeri ek topi hai jo naachti hai — aur kabhi kabhi gir jaati hai.",
+      "en": "I whistle, but I am no referee and no train.\nThe more pressure builds inside me, the sooner you eat.\nI wear a little cap that dances — and sometimes falls off.",
+      "options": [
+        { "hi": "Pressure cooker", "en": "Pressure cooker" },
+        { "hi": "Electric kettle", "en": "Electric kettle" },
+        { "hi": "Steel tiffin", "en": "Steel tiffin" },
+        { "hi": "Mixer", "en": "Mixer grinder" }
+      ],
+      "correct": 0,
+      "plausibleWrong": 1,
+      "evidenceId": "whistle_weight",
+      "evidenceZone": "Kitchen",
+      "evidenceHi": "Bartan waale drawer mein ek akeli seeti padi hai.",
+      "evidenceEn": "A loose whistle weight lies alone in the utensil drawer.",
+      "deadHi": "Kettle ki topi kabhi alag nahi hoti.",
+      "deadEn": "A kettle's cap never comes off.",
+      "wrongHi": "Aaj seeti nahi baji. Phir bhi kitchen se seeti aayi.",
+      "wrongEn": "No whistle went off tonight. The kitchen whistled anyway."
+    },
+    {
+      "id": "liquidator",
+      "difficulty": 2,
+      "hi": "Mera ghar ek socket hai, meri lau mein aag nahi.\nRaat bhar jaagti hoon taaki tum chain se so sako.\nMeri botal khatam ho to nayi aa jaati hai.",
+      "en": "My home is a socket; my glow holds no fire.\nI stay awake all night so you can sleep.\nWhen my bottle runs dry, a new one arrives.",
+      "options": [
+        { "hi": "Mosquito liquidator", "en": "Mosquito liquidator" },
+        { "hi": "Mombatti", "en": "Candle" },
+        { "hi": "Zero-watt bulb", "en": "Night bulb" },
+        { "hi": "Torch", "en": "Torch" }
+      ],
+      "correct": 0,
+      "plausibleWrong": 2,
+      "evidenceId": "empty_refill",
+      "evidenceZone": "Bedroom2",
+      "evidenceHi": "Ek khaali refill botal, dhakkan pe marker se do tareekhein likhi hain.",
+      "evidenceEn": "An empty refill bottle with two dates in marker on its cap.",
+      "deadHi": "Bulb ko botal nahi chahiye.",
+      "deadEn": "A bulb never needs a bottle.",
+      "wrongHi": "Botal khaali thi. Phir bhi kamre mein kuch raat bhar jaagta raha.",
+      "wrongEn": "The bottle was empty. Something in the room stayed awake all night anyway."
+    },
+    {
+      "id": "newspaper",
+      "difficulty": 1,
+      "hi": "Subah mere andar poori duniya hoti hai, shaam tak sab purana.\nAgle din koi mujhe padhta nahi, phir bhi koi phenkta nahi.\nMere jaise kai mere neeche sote hain, ek dhaage se bandhe.",
+      "en": "In the morning the whole world is inside me; by evening it is all old.\nNext day nobody reads me, yet nobody throws me away.\nOthers like me sleep beneath me, tied with string.",
+      "options": [
+        { "hi": "Akhbaar", "en": "Newspaper" },
+        { "hi": "Calendar", "en": "Calendar" },
+        { "hi": "Magazine", "en": "Magazine" },
+        { "hi": "Diary", "en": "Diary" }
+      ],
+      "correct": 0,
+      "plausibleWrong": 1,
+      "evidenceId": "raddi_bundle",
+      "evidenceZone": "Balcony",
+      "evidenceHi": "Balcony mein sutli se bandha raddi ka gattha, kabaadiwale ke intezaar mein.",
+      "evidenceEn": "A string-tied bundle on the balcony, waiting for the kabaadiwala.",
+      "deadHi": "Kabaadiwala kis cheez ke liye aata hai?",
+      "deadEn": "What does the scrap man come for?",
+      "wrongHi": "Kal ka akhbaar mat phenkna. Usme ek khabar hai jo abhi hui nahi.",
+      "wrongEn": "Don't throw away tomorrow's paper. It has news that hasn't happened yet."
+    },
+    {
+      "id": "clock",
+      "difficulty": 3,
+      "hi": "Mere do haath hain, par main kuch pakadti nahi.\nBina ruke chalti hoon, phir bhi deewar nahi chhodti.\nMera cell mare to main ruk jaati hoon — aur der ka ilzaam mujh pe.",
+      "en": "I have two hands and hold nothing.\nI never stop walking, yet I never leave the wall.\nWhen my cell dies I stop — and I get blamed for everyone being late.",
+      "options": [
+        { "hi": "Deewar ghadi", "en": "Wall clock" },
+        { "hi": "Haath ki ghadi", "en": "Wristwatch" },
+        { "hi": "Phone", "en": "Phone" },
+        { "hi": "Calendar", "en": "Calendar" }
+      ],
+      "correct": 0,
+      "plausibleWrong": 1,
+      "evidenceId": "dead_aa_cells",
+      "evidenceZone": "Bedroom1",
+      "evidenceHi": "Bedside drawer mein do mare hue AA cell aur ek chhota screwdriver.",
+      "evidenceEn": "Two dead AA cells and a tiny screwdriver in the bedside drawer.",
+      "deadHi": "Kalai pe bandhne wali ko AA nahi lagta.",
+      "deadEn": "Nothing worn on a wrist eats AA cells.",
+      "wrongHi": "Ghadi teen baje ruki thi. Alarm bhi sabne teen baje hi suna.",
+      "wrongEn": "The clock stopped at three. Everyone heard the alarm at three, too."
+    },
+    {
+      "id": "inverter",
+      "difficulty": 2,
+      "hi": "Deewar ke paas ek chupchaap dabba hoon, mere andar aag nahi.\nDin bhar koi nahi poochta, light jaate hi sab mujhe yaad karte hain.\nPoora ghar nahi bacha sakta — sirf ek kamra, aur woh bhi thodi der.",
+      "en": "I am a quiet box by the wall, with no fire inside.\nNobody asks for me all day; when the lights die, everyone remembers me.\nI can't save the whole house — one room, and only for a while.",
+      "options": [
+        { "hi": "Inverter", "en": "Inverter" },
+        { "hi": "Torch", "en": "Torch" },
+        { "hi": "Power bank", "en": "Power bank" },
+        { "hi": "Mombatti", "en": "Candle" }
+      ],
+      "correct": 0,
+      "plausibleWrong": 2,
+      "evidenceId": "distilled_water",
+      "evidenceZone": "Hallway",
+      "evidenceHi": "Hallway ki almari mein distilled water ki botal aur ek chhota jug.",
+      "evidenceEn": "A bottle of distilled water and a small jug in the hallway cupboard.",
+      "deadHi": "Kaunsi battery paani peeti hai?",
+      "deadEn": "Which battery drinks water?",
+      "wrongHi": "Light aa gayi thi. Phir bhi inverter beep karta raha.",
+      "wrongEn": "The power came back. The inverter kept beeping anyway."
+    },
+    {
+      "id": "candle",
+      "difficulty": 1,
+      "hi": "Main raat bhar jalti hoon aur chhoti hoti jaati hoon.\nMera koi switch nahi, har baar kisi ka haath mujhe jagata hai.\nMeri maut se ghar mein roshni hoti hai, phir bhi koi mujhe yaad nahi rakhta.",
+      "en": "I burn all night and grow shorter.\nI have no switch; every time, someone's hand wakes me.\nMy dying lights the house, and still nobody remembers me.",
+      "options": [
+        { "hi": "Mombatti", "en": "Candle" },
+        { "hi": "Zero-watt bulb", "en": "Night bulb" },
+        { "hi": "Torch", "en": "Torch" },
+        { "hi": "Maachis", "en": "Matchbox" }
+      ],
+      "correct": 0,
+      "plausibleWrong": 1,
+      "evidenceId": "wax_plate",
+      "evidenceZone": "Bathroom",
+      "evidenceHi": "Bathroom ki shelf pe steel ki plate, jami hui mom aur teen jali teeliyan.",
+      "evidenceEn": "A steel plate on the bathroom shelf with hardened wax and three burnt matchsticks.",
+      "deadHi": "Chhoti hoti cheez switch se nahi chalti.",
+      "deadEn": "Things that shrink don't run on switches.",
+      "wrongHi": "Bathroom mein mombatti jal rahi thi. Maine nahi jalaayi thi — aur woh bujh bhi nahi rahi.",
+      "wrongEn": "A candle was burning in the bathroom. I didn't light it — and it wouldn't go out."
+    }
+  ]
+}
