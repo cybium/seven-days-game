@@ -4,6 +4,9 @@
 EditorBuildSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 2
-  m_Scenes: []
+  m_Scenes:
+  - enabled: 1
+    path: Assets/SevenDays/Scenes/Greybox.unity
+    guid: 0c2a74516fc680049a87a4ef7c13612f
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0
