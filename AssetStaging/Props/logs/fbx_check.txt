@@ -1,0 +1,36 @@
+FBX re-import check (34 files)
+Battery_Trolley        roots=1 meshes=3 tris=1520 uv>=2=True dims=[0.5, 0.342, 0.641] slots=M_PaintedSteel_Grey,M_Rubber_Black,M_Brass,M_Steel
+Broom_Dustpan          roots=1 meshes=2 tris=1192 uv>=2=True dims=[1.493, 0.285, 0.26] slots=M_Grass_Broom,M_PlasticBeige
+Bucket_Mug             roots=1 meshes=2 tris= 648 uv>=2=True dims=[0.511, 0.292, 0.401] slots=M_PlasticBlue,M_Steel
+Calendar               roots=1 meshes=2 tris= 100 uv>=2=True dims=[0.31, 0.01, 0.43] slots=M_PaintedSteel_Grey,M_Paper
+Candle_Plate           roots=1 meshes=3 tris= 456 uv>=2=True dims=[0.208, 0.208, 0.125] slots=M_Ceramic_White,M_Steel,M_Rubber_Black
+Ceiling_Fan            roots=1 meshes=4 tris= 636 uv>=2=True dims=[0.729, 0.631, 0.408] slots=M_PaintedSteel_Grey,M_Teak
+Centre_Table           roots=1 meshes=2 tris= 648 uv>=2=True dims=[0.9, 0.5, 0.42] slots=M_Teak
+Chimta                 roots=1 meshes=1 tris= 356 uv>=2=True dims=[0.257, 0.04, 0.015] slots=M_Steel,M_Brass
+Computer_Set           roots=1 meshes=6 tris=1816 uv>=2=True dims=[0.9, 0.64, 1.14] slots=M_PlasticBeige,M_Rubber_Black,M_Glass,M_Plywood,M_Steel,M_PaintedSteel_Grey
+Double_Bed             roots=1 meshes=3 tris=2376 uv>=2=True dims=[1.48, 1.88, 0.95] slots=M_Teak,M_Plywood,M_Fabric_Floral
+Dressing_Table         roots=1 meshes=3 tris=1148 uv>=2=True dims=[1.0, 0.42, 1.53] slots=M_Plywood,M_Brass,M_Glass,M_Teak
+Framed_Photo           roots=1 meshes=3 tris= 572 uv>=2=True dims=[0.318, 0.049, 0.367] slots=M_Marigold,M_Teak,M_Paper
+Fridge                 roots=1 meshes=3 tris= 908 uv>=2=True dims=[0.6, 0.715, 1.48] slots=M_PlasticWhite,M_PaintedSteel_Grey,M_Rubber_Black
+GasStove               roots=1 meshes=3 tris=1888 uv>=2=True dims=[0.6, 0.319, 0.182] slots=M_PaintedSteel_Grey,M_PaintedSteel_Green,M_Rubber_Black,M_Brass,M_Steel
+Interior_Door          roots=1 meshes=2 tris=1212 uv>=2=True dims=[1.06, 0.116, 2.16] slots=M_Teak,M_Plywood,M_Steel,M_Brass
+Inverter_Box           roots=1 meshes=2 tris= 276 uv>=2=True dims=[0.3, 0.159, 0.28] slots=M_PaintedSteel_Grey,M_Rubber_Black,M_PaintedSteel_Green,M_Brass
+LPG_Cylinder           roots=1 meshes=1 tris= 982 uv>=2=True dims=[0.306, 0.306, 0.638] slots=M_PlasticRed,M_Steel,M_Brass
+Mosquito_Liquidator    roots=1 meshes=3 tris= 420 uv>=2=True dims=[0.1, 0.085, 0.198] slots=M_PlasticWhite,M_PlasticBlue,M_PlasticRed
+Newspaper_Bundle       roots=1 meshes=2 tris= 136 uv>=2=True dims=[0.348, 0.28, 0.13] slots=M_Paper,M_Rubber_Black
+Pickle_Jar             roots=1 meshes=2 tris= 396 uv>=2=True dims=[0.098, 0.097, 0.156] slots=M_Glass,M_Steel
+Plastic_Chair          roots=1 meshes=2 tris= 912 uv>=2=True dims=[0.44, 0.461, 0.819] slots=M_PlasticWhite
+PressureCooker         roots=1 meshes=5 tris= 568 uv>=2=True dims=[0.238, 0.198, 0.214] slots=M_Aluminium,M_Steel
+Shoe_Rack              roots=1 meshes=2 tris=1056 uv>=2=True dims=[0.7, 0.33, 0.48] slots=M_Rubber_Black,M_PlasticBlue,M_PlasticRed,M_PlasticBeige,M_Plywood
+Sofa                   roots=1 meshes=2 tris=1512 uv>=2=True dims=[1.734, 0.804, 0.86] slots=M_Fabric_Maroon,M_Teak,M_Plywood
+Steel_Almirah          roots=1 meshes=4 tris=2904 uv>=2=True dims=[0.962, 0.64, 1.895] slots=M_PaintedSteel_Grey,M_PaintedSteel_Green,M_Steel,M_Brass
+Steel_Thali            roots=1 meshes=1 tris= 336 uv>=2=True dims=[0.272, 0.272, 0.014] slots=M_Steel
+Steel_Tumbler          roots=1 meshes=1 tris= 216 uv>=2=True dims=[0.081, 0.08, 0.084] slots=M_Steel
+Switchboard            roots=1 meshes=2 tris= 408 uv>=2=True dims=[0.25, 0.028, 0.13] slots=M_PlasticWhite,M_PaintedSteel_Grey
+TV_Cabinet             roots=1 meshes=4 tris=1300 uv>=2=True dims=[1.05, 0.5, 0.9] slots=M_Plywood,M_Steel,M_PlasticBeige,M_Rubber_Black,M_Glass
+Tawa                   roots=1 meshes=1 tris= 312 uv>=2=True dims=[0.336, 0.23, 0.014] slots=M_PaintedSteel_Grey,M_Steel
+Tube_Light             roots=1 meshes=3 tris= 400 uv>=2=True dims=[1.248, 0.074, 0.096] slots=M_Emissive_Tube,M_PlasticWhite
+Wall_Clock             roots=1 meshes=4 tris= 480 uv>=2=True dims=[0.298, 0.046, 0.294] slots=M_PlasticWhite,M_Paper,M_Rubber_Black
+Water_Purifier         roots=1 meshes=3 tris= 480 uv>=2=True dims=[0.3, 0.24, 0.44] slots=M_PlasticWhite,M_PlasticBlue,M_Steel,M_PaintedSteel_Grey,M_Glass
+Window                 roots=1 meshes=3 tris= 860 uv>=2=True dims=[1.28, 0.19, 1.15] slots=M_Teak,M_Glass,M_Steel
+problems: 0

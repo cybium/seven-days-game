@@ -1,0 +1,1660 @@
+{
+ "Battery_Trolley": {
+  "budget": 2000,
+  "dims": [
+   0.5,
+   0.342,
+   0.641
+  ],
+  "hierarchy": [
+   "Battery_Case <- Battery_Trolley",
+   "Trolley_Frame <- Battery_Trolley",
+   "Trolley_Handle <- Battery_Trolley"
+  ],
+  "issues": [],
+  "lm_coverage": 0.832,
+  "max": [
+   0.25,
+   0.171,
+   0.645
+  ],
+  "min": [
+   -0.25,
+   -0.171,
+   0.004
+  ],
+  "module": "p_power",
+  "overlap_cells": 0,
+  "part_tris": {
+   "Battery_Case": 668,
+   "Trolley_Frame": 720,
+   "Trolley_Handle": 132
+  },
+  "parts": 3,
+  "parts_list": [
+   "Battery_Case",
+   "Trolley_Frame",
+   "Trolley_Handle"
+  ],
+  "slots": [
+   "M_PaintedSteel_Grey",
+   "M_Rubber_Black",
+   "M_Brass",
+   "M_Steel"
+  ],
+  "tris": 1520,
+  "uv0": [
+   0.004,
+   0.996,
+   0.004,
+   0.972
+  ]
+ },
+ "Broom_Dustpan": {
+  "budget": 2000,
+  "dims": [
+   1.4932,
+   0.285,
+   0.26
+  ],
+  "hierarchy": [
+   "Broom <- Broom_Dustpan",
+   "Dustpan <- Broom_Dustpan"
+  ],
+  "issues": [],
+  "lm_coverage": 0.935,
+  "max": [
+   0.56,
+   0.1425,
+   0.26
+  ],
+  "min": [
+   -0.9332,
+   -0.1425,
+   0.0
+  ],
+  "module": "p_misc",
+  "overlap_cells": 0,
+  "part_tris": {
+   "Broom": 972,
+   "Dustpan": 220
+  },
+  "parts": 2,
+  "parts_list": [
+   "Broom",
+   "Dustpan"
+  ],
+  "slots": [
+   "M_Grass_Broom",
+   "M_PlasticBeige"
+  ],
+  "tris": 1192,
+  "uv0": [
+   0.007,
+   0.992,
+   0.007,
+   0.993
+  ]
+ },
+ "Bucket_Mug": {
+  "budget": 2000,
+  "dims": [
+   0.511,
+   0.292,
+   0.4006
+  ],
+  "hierarchy": [
+   "Bucket_Body <- Bucket_Mug",
+   "Mug_Body <- Bucket_Mug"
+  ],
+  "issues": [],
+  "lm_coverage": 0.944,
+  "max": [
+   0.354,
+   0.146,
+   0.4011
+  ],
+  "min": [
+   -0.157,
+   -0.146,
+   0.0005
+  ],
+  "module": "p_kitchen",
+  "overlap_cells": 0,
+  "part_tris": {
+   "Bucket_Body": 404,
+   "Mug_Body": 244
+  },
+  "parts": 2,
+  "parts_list": [
+   "Bucket_Body",
+   "Mug_Body"
+  ],
+  "slots": [
+   "M_PlasticBlue",
+   "M_Steel"
+  ],
+  "tris": 648,
+  "uv0": [
+   0.004,
+   0.977,
+   0.004,
+   0.996
+  ]
+ },
+ "Calendar": {
+  "budget": 600,
+  "dims": [
+   0.31,
+   0.01,
+   0.43
+  ],
+  "hierarchy": [
+   "Calendar_Binding <- Calendar",
+   "Calendar_Paper <- Calendar"
+  ],
+  "issues": [],
+  "lm_coverage": 0.756,
+  "max": [
+   0.155,
+   0.0,
+   0.43
+  ],
+  "min": [
+   -0.155,
+   -0.01,
+   0.0
+  ],
+  "module": "p_misc",
+  "overlap_cells": 0,
+  "part_tris": {
+   "Calendar_Binding": 88,
+   "Calendar_Paper": 12
+  },
+  "parts": 2,
+  "parts_list": [
+   "Calendar_Binding",
+   "Calendar_Paper"
+  ],
+  "slots": [
+   "M_PaintedSteel_Grey",
+   "M_Paper"
+  ],
+  "tris": 100,
+  "uv0": [
+   0.001,
+   0.912,
+   0.001,
+   0.999
+  ]
+ },
+ "Candle_Plate": {
+  "budget": 600,
+  "dims": [
+   0.208,
+   0.208,
+   0.125
+  ],
+  "hierarchy": [
+   "Candle <- Candle_Plate",
+   "Candle_Plate.001 <- Candle_Plate",
+   "Candle_Wick <- Candle_Plate"
+  ],
+  "issues": [],
+  "lm_coverage": 0.845,
+  "max": [
+   0.104,
+   0.104,
+   0.127
+  ],
+  "min": [
+   -0.104,
+   -0.104,
+   0.002
+  ],
+  "module": "p_misc",
+  "overlap_cells": 0,
+  "part_tris": {
+   "Candle": 200,
+   "Candle_Plate.001": 240,
+   "Candle_Wick": 16
+  },
+  "parts": 3,
+  "parts_list": [
+   "Candle",
+   "Candle_Plate.001",
+   "Candle_Wick"
+  ],
+  "slots": [
+   "M_Ceramic_White",
+   "M_Steel",
+   "M_Rubber_Black"
+  ],
+  "tris": 456,
+  "uv0": [
+   0.003,
+   0.916,
+   0.003,
+   0.997
+  ]
+ },
+ "Ceiling_Fan": {
+  "budget": 2000,
+  "dims": [
+   0.729,
+   0.6313,
+   0.408
+  ],
+  "hierarchy": [
+   "Fan_Bottom_Cover <- Ceiling_Fan",
+   "Fan_Motor <- Ceiling_Fan",
+   "Fan_Rotor <- Ceiling_Fan",
+   "Fan_Static <- Ceiling_Fan"
+  ],
+  "issues": [],
+  "lm_coverage": 0.907,
+  "max": [
+   0.3645,
+   0.385,
+   0.408
+  ],
+  "min": [
+   -0.3645,
+   -0.2463,
+   0.0
+  ],
+  "module": "p_power",
+  "overlap_cells": 0,
+  "part_tris": {
+   "Fan_Bottom_Cover": 96,
+   "Fan_Motor": 160,
+   "Fan_Rotor": 156,
+   "Fan_Static": 224
+  },
+  "parts": 4,
+  "parts_list": [
+   "Fan_Bottom_Cover",
+   "Fan_Motor",
+   "Fan_Rotor",
+   "Fan_Static"
+  ],
+  "slots": [
+   "M_PaintedSteel_Grey",
+   "M_Teak"
+  ],
+  "tris": 636,
+  "uv0": [
+   0.002,
+   0.997,
+   0.002,
+   0.999
+  ]
+ },
+ "Centre_Table": {
+  "budget": 2000,
+  "dims": [
+   0.9,
+   0.5,
+   0.42
+  ],
+  "hierarchy": [
+   "Table_Legs <- Centre_Table",
+   "Table_Top <- Centre_Table"
+  ],
+  "issues": [],
+  "lm_coverage": 0.766,
+  "max": [
+   0.45,
+   0.25,
+   0.42
+  ],
+  "min": [
+   -0.45,
+   -0.25,
+   0.0
+  ],
+  "module": "p_living",
+  "overlap_cells": 0,
+  "part_tris": {
+   "Table_Legs": 432,
+   "Table_Top": 216
+  },
+  "parts": 2,
+  "parts_list": [
+   "Table_Legs",
+   "Table_Top"
+  ],
+  "slots": [
+   "M_Teak"
+  ],
+  "tris": 648,
+  "uv0": [
+   0.003,
+   0.995,
+   0.003,
+   0.997
+  ]
+ },
+ "Chimta": {
+  "budget": 600,
+  "dims": [
+   0.2566,
+   0.0401,
+   0.0146
+  ],
+  "hierarchy": [
+   "Chimta_Body <- Chimta"
+  ],
+  "issues": [],
+  "lm_coverage": 0.897,
+  "max": [
+   0.1415,
+   0.02,
+   0.0143
+  ],
+  "min": [
+   -0.1151,
+   -0.02,
+   -0.0003
+  ],
+  "module": "p_kitchen",
+  "overlap_cells": 0,
+  "part_tris": {
+   "Chimta_Body": 356
+  },
+  "parts": 1,
+  "parts_list": [
+   "Chimta_Body"
+  ],
+  "slots": [
+   "M_Steel",
+   "M_Brass"
+  ],
+  "tris": 356,
+  "uv0": [
+   0.005,
+   0.995,
+   0.005,
+   0.98
+  ]
+ },
+ "Computer_Set": {
+  "budget": 2000,
+  "dims": [
+   0.9,
+   0.64,
+   1.14
+  ],
+  "hierarchy": [
+   "Keyboard <- Computer_Set",
+   "Monitor <- Computer_Set",
+   "Monitor_Screen <- Computer_Set",
+   "Table <- Computer_Set",
+   "Table_Legs <- Computer_Set",
+   "Tower <- Computer_Set"
+  ],
+  "issues": [],
+  "lm_coverage": 0.845,
+  "max": [
+   0.45,
+   0.25,
+   1.14
+  ],
+  "min": [
+   -0.45,
+   -0.39,
+   0.0
+  ],
+  "module": "p_living",
+  "overlap_cells": 0,
+  "part_tris": {
+   "Keyboard": 380,
+   "Monitor": 432,
+   "Monitor_Screen": 12,
+   "Table": 216,
+   "Table_Legs": 176,
+   "Tower": 600
+  },
+  "parts": 6,
+  "parts_list": [
+   "Keyboard",
+   "Monitor",
+   "Monitor_Screen",
+   "Table",
+   "Table_Legs",
+   "Tower"
+  ],
+  "slots": [
+   "M_PlasticBeige",
+   "M_Rubber_Black",
+   "M_Glass",
+   "M_Plywood",
+   "M_Steel",
+   "M_PaintedSteel_Grey"
+  ],
+  "tris": 1816,
+  "uv0": [
+   0.004,
+   0.996,
+   0.004,
+   0.964
+  ]
+ },
+ "Double_Bed": {
+  "budget": 4000,
+  "dims": [
+   1.48,
+   1.88,
+   0.95
+  ],
+  "hierarchy": [
+   "Bed_Frame <- Double_Bed",
+   "Bed_Headboard <- Double_Bed",
+   "Bed_Mattress <- Double_Bed"
+  ],
+  "issues": [],
+  "lm_coverage": 0.774,
+  "max": [
+   0.74,
+   0.94,
+   0.95
+  ],
+  "min": [
+   -0.74,
+   -0.94,
+   0.0
+  ],
+  "module": "p_living",
+  "overlap_cells": 0,
+  "part_tris": {
+   "Bed_Frame": 1296,
+   "Bed_Headboard": 972,
+   "Bed_Mattress": 108
+  },
+  "parts": 3,
+  "parts_list": [
+   "Bed_Frame",
+   "Bed_Headboard",
+   "Bed_Mattress"
+  ],
+  "slots": [
+   "M_Teak",
+   "M_Plywood",
+   "M_Fabric_Floral"
+  ],
+  "tris": 2376,
+  "uv0": [
+   0.005,
+   0.953,
+   0.005,
+   0.995
+  ]
+ },
+ "Dressing_Table": {
+  "budget": 2000,
+  "dims": [
+   1.0,
+   0.42,
+   1.53
+  ],
+  "hierarchy": [
+   "Dressing_Drawer <- Dressing_Table",
+   "Dressing_Mirror <- Dressing_Table",
+   "Dressing_Table.001 <- Dressing_Table"
+  ],
+  "issues": [],
+  "lm_coverage": 0.81,
+  "max": [
+   0.5,
+   0.2,
+   1.53
+  ],
+  "min": [
+   -0.5,
+   -0.22,
+   0.0
+  ],
+  "module": "p_misc",
+  "overlap_cells": 0,
+  "part_tris": {
+   "Dressing_Drawer": 88,
+   "Dressing_Mirror": 88,
+   "Dressing_Table.001": 972
+  },
+  "parts": 3,
+  "parts_list": [
+   "Dressing_Drawer",
+   "Dressing_Mirror",
+   "Dressing_Table.001"
+  ],
+  "slots": [
+   "M_Plywood",
+   "M_Brass",
+   "M_Glass",
+   "M_Teak"
+  ],
+  "tris": 1148,
+  "uv0": [
+   0.001,
+   0.966,
+   0.001,
+   0.999
+  ]
+ },
+ "Framed_Photo": {
+  "budget": 600,
+  "dims": [
+   0.318,
+   0.0493,
+   0.3666
+  ],
+  "hierarchy": [
+   "Marigold_Garland <- Framed_Photo",
+   "Photo_Frame <- Framed_Photo",
+   "Photo_Plane <- Framed_Photo"
+  ],
+  "issues": [],
+  "lm_coverage": 0.788,
+  "max": [
+   0.159,
+   0.0,
+   0.3666
+  ],
+  "min": [
+   -0.159,
+   -0.0493,
+   0.0
+  ],
+  "module": "p_living",
+  "overlap_cells": 0,
+  "part_tris": {
+   "Marigold_Garland": 384,
+   "Photo_Frame": 176,
+   "Photo_Plane": 12
+  },
+  "parts": 3,
+  "parts_list": [
+   "Marigold_Garland",
+   "Photo_Frame",
+   "Photo_Plane"
+  ],
+  "slots": [
+   "M_Marigold",
+   "M_Teak",
+   "M_Paper"
+  ],
+  "tris": 572,
+  "uv0": [
+   0.007,
+   0.983,
+   0.007,
+   0.993
+  ]
+ },
+ "Fridge": {
+  "budget": 2000,
+  "dims": [
+   0.6,
+   0.715,
+   1.48
+  ],
+  "hierarchy": [
+   "Fridge_Body <- Fridge",
+   "Fridge_Door <- Fridge",
+   "Fridge_Handle <- Fridge"
+  ],
+  "issues": [],
+  "lm_coverage": 0.782,
+  "max": [
+   0.3,
+   0.305,
+   1.48
+  ],
+  "min": [
+   -0.3,
+   -0.41,
+   0.0
+  ],
+  "module": "p_misc",
+  "overlap_cells": 0,
+  "part_tris": {
+   "Fridge_Body": 648,
+   "Fridge_Door": 216,
+   "Fridge_Handle": 44
+  },
+  "parts": 3,
+  "parts_list": [
+   "Fridge_Body",
+   "Fridge_Door",
+   "Fridge_Handle"
+  ],
+  "slots": [
+   "M_PlasticWhite",
+   "M_PaintedSteel_Grey",
+   "M_Rubber_Black"
+  ],
+  "tris": 908,
+  "uv0": [
+   0.003,
+   0.918,
+   0.003,
+   0.997
+  ]
+ },
+ "GasStove": {
+  "budget": 2000,
+  "dims": [
+   0.6,
+   0.319,
+   0.182
+  ],
+  "hierarchy": [
+   "Stove_Body <- GasStove",
+   "Stove_Knob_L <- GasStove",
+   "Stove_Knob_R <- GasStove"
+  ],
+  "issues": [],
+  "lm_coverage": 0.815,
+  "max": [
+   0.3,
+   0.15,
+   0.182
+  ],
+  "min": [
+   -0.3,
+   -0.169,
+   0.0
+  ],
+  "module": "p_kitchen",
+  "overlap_cells": 0,
+  "part_tris": {
+   "Stove_Body": 1792,
+   "Stove_Knob_L": 48,
+   "Stove_Knob_R": 48
+  },
+  "parts": 3,
+  "parts_list": [
+   "Stove_Body",
+   "Stove_Knob_L",
+   "Stove_Knob_R"
+  ],
+  "slots": [
+   "M_PaintedSteel_Grey",
+   "M_PaintedSteel_Green",
+   "M_Rubber_Black",
+   "M_Brass",
+   "M_Steel"
+  ],
+  "tris": 1888,
+  "uv0": [
+   0.006,
+   0.994,
+   0.006,
+   0.994
+  ]
+ },
+ "Interior_Door": {
+  "budget": 2000,
+  "dims": [
+   1.06,
+   0.116,
+   2.16
+  ],
+  "hierarchy": [
+   "Door_Frame <- Interior_Door",
+   "Door_Leaf <- Interior_Door"
+  ],
+  "issues": [],
+  "lm_coverage": 0.834,
+  "max": [
+   0.53,
+   0.061,
+   2.16
+  ],
+  "min": [
+   -0.53,
+   -0.055,
+   0.0
+  ],
+  "module": "p_storage",
+  "overlap_cells": 0,
+  "part_tris": {
+   "Door_Frame": 540,
+   "Door_Leaf": 672
+  },
+  "parts": 2,
+  "parts_list": [
+   "Door_Frame",
+   "Door_Leaf"
+  ],
+  "slots": [
+   "M_Teak",
+   "M_Plywood",
+   "M_Steel",
+   "M_Brass"
+  ],
+  "tris": 1212,
+  "uv0": [
+   0.004,
+   0.848,
+   0.004,
+   0.996
+  ]
+ },
+ "Inverter_Box": {
+  "budget": 600,
+  "dims": [
+   0.3,
+   0.159,
+   0.28
+  ],
+  "hierarchy": [
+   "Inverter_Body <- Inverter_Box",
+   "Inverter_Detail <- Inverter_Box"
+  ],
+  "issues": [],
+  "lm_coverage": 0.887,
+  "max": [
+   0.15,
+   0.006,
+   0.28
+  ],
+  "min": [
+   -0.15,
+   -0.153,
+   0.0
+  ],
+  "module": "p_power",
+  "overlap_cells": 0,
+  "part_tris": {
+   "Inverter_Body": 132,
+   "Inverter_Detail": 144
+  },
+  "parts": 2,
+  "parts_list": [
+   "Inverter_Body",
+   "Inverter_Detail"
+  ],
+  "slots": [
+   "M_PaintedSteel_Grey",
+   "M_Rubber_Black",
+   "M_PaintedSteel_Green",
+   "M_Brass"
+  ],
+  "tris": 276,
+  "uv0": [
+   0.003,
+   0.992,
+   0.004,
+   0.997
+  ]
+ },
+ "LPG_Cylinder": {
+  "budget": 2000,
+  "dims": [
+   0.306,
+   0.306,
+   0.638
+  ],
+  "hierarchy": [
+   "Cylinder_Body <- LPG_Cylinder"
+  ],
+  "issues": [],
+  "lm_coverage": 0.907,
+  "max": [
+   0.153,
+   0.153,
+   0.638
+  ],
+  "min": [
+   -0.153,
+   -0.153,
+   0.0
+  ],
+  "module": "p_kitchen",
+  "overlap_cells": 0,
+  "part_tris": {
+   "Cylinder_Body": 982
+  },
+  "parts": 1,
+  "parts_list": [
+   "Cylinder_Body"
+  ],
+  "slots": [
+   "M_PlasticRed",
+   "M_Steel",
+   "M_Brass"
+  ],
+  "tris": 982,
+  "uv0": [
+   0.005,
+   0.995,
+   0.005,
+   0.995
+  ]
+ },
+ "Mosquito_Liquidator": {
+  "budget": 600,
+  "dims": [
+   0.1,
+   0.085,
+   0.198
+  ],
+  "hierarchy": [
+   "Liquidator_Body <- Mosquito_Liquidator",
+   "Liquidator_Bottle <- Mosquito_Liquidator",
+   "Liquidator_LED <- Mosquito_Liquidator"
+  ],
+  "issues": [],
+  "lm_coverage": 0.877,
+  "max": [
+   0.05,
+   0.0,
+   0.198
+  ],
+  "min": [
+   -0.05,
+   -0.085,
+   0.0
+  ],
+  "module": "p_misc",
+  "overlap_cells": 0,
+  "part_tris": {
+   "Liquidator_Body": 216,
+   "Liquidator_Bottle": 184,
+   "Liquidator_LED": 20
+  },
+  "parts": 3,
+  "parts_list": [
+   "Liquidator_Body",
+   "Liquidator_Bottle",
+   "Liquidator_LED"
+  ],
+  "slots": [
+   "M_PlasticWhite",
+   "M_PlasticBlue",
+   "M_PlasticRed"
+  ],
+  "tris": 420,
+  "uv0": [
+   0.003,
+   0.997,
+   0.003,
+   0.997
+  ]
+ },
+ "Newspaper_Bundle": {
+  "budget": 600,
+  "dims": [
+   0.348,
+   0.28,
+   0.13
+  ],
+  "hierarchy": [
+   "Newspaper_Stack <- Newspaper_Bundle",
+   "Newspaper_String <- Newspaper_Bundle"
+  ],
+  "issues": [],
+  "lm_coverage": 0.91,
+  "max": [
+   0.174,
+   0.14,
+   0.13
+  ],
+  "min": [
+   -0.174,
+   -0.14,
+   0.0
+  ],
+  "module": "p_misc",
+  "overlap_cells": 0,
+  "part_tris": {
+   "Newspaper_Stack": 88,
+   "Newspaper_String": 48
+  },
+  "parts": 2,
+  "parts_list": [
+   "Newspaper_Stack",
+   "Newspaper_String"
+  ],
+  "slots": [
+   "M_Paper",
+   "M_Rubber_Black"
+  ],
+  "tris": 136,
+  "uv0": [
+   0.002,
+   0.998,
+   0.002,
+   0.951
+  ]
+ },
+ "Pickle_Jar": {
+  "budget": 600,
+  "dims": [
+   0.098,
+   0.0965,
+   0.1555
+  ],
+  "hierarchy": [
+   "Jar_Glass <- Pickle_Jar",
+   "Jar_Lid <- Pickle_Jar"
+  ],
+  "issues": [],
+  "lm_coverage": 0.903,
+  "max": [
+   0.049,
+   0.0483,
+   0.156
+  ],
+  "min": [
+   -0.049,
+   -0.0483,
+   0.0005
+  ],
+  "module": "p_kitchen",
+  "overlap_cells": 0,
+  "part_tris": {
+   "Jar_Glass": 180,
+   "Jar_Lid": 216
+  },
+  "parts": 2,
+  "parts_list": [
+   "Jar_Glass",
+   "Jar_Lid"
+  ],
+  "slots": [
+   "M_Glass",
+   "M_Steel"
+  ],
+  "tris": 396,
+  "uv0": [
+   0.002,
+   0.998,
+   0.002,
+   0.856
+  ]
+ },
+ "Plastic_Chair": {
+  "budget": 2000,
+  "dims": [
+   0.44,
+   0.4609,
+   0.8186
+  ],
+  "hierarchy": [
+   "Chair_Legs <- Plastic_Chair",
+   "Chair_Shell <- Plastic_Chair"
+  ],
+  "issues": [],
+  "lm_coverage": 0.776,
+  "max": [
+   0.22,
+   0.2459,
+   0.8186
+  ],
+  "min": [
+   -0.22,
+   -0.215,
+   0.0
+  ],
+  "module": "p_living",
+  "overlap_cells": 0,
+  "part_tris": {
+   "Chair_Legs": 264,
+   "Chair_Shell": 648
+  },
+  "parts": 2,
+  "parts_list": [
+   "Chair_Legs",
+   "Chair_Shell"
+  ],
+  "slots": [
+   "M_PlasticWhite"
+  ],
+  "tris": 912,
+  "uv0": [
+   0.004,
+   0.996,
+   0.004,
+   0.949
+  ]
+ },
+ "PressureCooker": {
+  "budget": 600,
+  "dims": [
+   0.238,
+   0.198,
+   0.2135
+  ],
+  "hierarchy": [
+   "Cooker_Body <- PressureCooker",
+   "Cooker_Handles <- PressureCooker",
+   "Cooker_Lid <- PressureCooker",
+   "Cooker_Vent <- Cooker_Lid",
+   "Cooker_Whistle <- Cooker_Lid"
+  ],
+  "issues": [],
+  "lm_coverage": 0.822,
+  "max": [
+   0.119,
+   0.099,
+   0.2155
+  ],
+  "min": [
+   -0.119,
+   -0.099,
+   0.002
+  ],
+  "module": "p_kitchen",
+  "overlap_cells": 0,
+  "part_tris": {
+   "Cooker_Body": 254,
+   "Cooker_Handles": 88,
+   "Cooker_Lid": 154,
+   "Cooker_Vent": 28,
+   "Cooker_Whistle": 44
+  },
+  "parts": 5,
+  "parts_list": [
+   "Cooker_Body",
+   "Cooker_Handles",
+   "Cooker_Lid",
+   "Cooker_Vent",
+   "Cooker_Whistle"
+  ],
+  "slots": [
+   "M_Aluminium",
+   "M_Steel"
+  ],
+  "tris": 568,
+  "uv0": [
+   0.003,
+   0.998,
+   0.003,
+   0.961
+  ]
+ },
+ "Shoe_Rack": {
+  "budget": 2000,
+  "dims": [
+   0.7,
+   0.33,
+   0.48
+  ],
+  "hierarchy": [
+   "Chappals <- Shoe_Rack",
+   "Rack_Frame <- Shoe_Rack"
+  ],
+  "issues": [],
+  "lm_coverage": 0.929,
+  "max": [
+   0.35,
+   0.14,
+   0.48
+  ],
+  "min": [
+   -0.35,
+   -0.19,
+   0.0
+  ],
+  "module": "p_misc",
+  "overlap_cells": 0,
+  "part_tris": {
+   "Chappals": 792,
+   "Rack_Frame": 264
+  },
+  "parts": 2,
+  "parts_list": [
+   "Chappals",
+   "Rack_Frame"
+  ],
+  "slots": [
+   "M_Rubber_Black",
+   "M_PlasticBlue",
+   "M_PlasticRed",
+   "M_PlasticBeige",
+   "M_Plywood"
+  ],
+  "tris": 1056,
+  "uv0": [
+   0.007,
+   0.993,
+   0.007,
+   0.992
+  ]
+ },
+ "Sofa": {
+  "budget": 2000,
+  "dims": [
+   1.734,
+   0.804,
+   0.86
+  ],
+  "hierarchy": [
+   "Sofa_Cushions <- Sofa",
+   "Sofa_Frame <- Sofa"
+  ],
+  "issues": [],
+  "lm_coverage": 0.883,
+  "max": [
+   0.867,
+   0.402,
+   0.86
+  ],
+  "min": [
+   -0.867,
+   -0.402,
+   0.0
+  ],
+  "module": "p_living",
+  "overlap_cells": 0,
+  "part_tris": {
+   "Sofa_Cushions": 648,
+   "Sofa_Frame": 864
+  },
+  "parts": 2,
+  "parts_list": [
+   "Sofa_Cushions",
+   "Sofa_Frame"
+  ],
+  "slots": [
+   "M_Fabric_Maroon",
+   "M_Teak",
+   "M_Plywood"
+  ],
+  "tris": 1512,
+  "uv0": [
+   0.005,
+   0.99,
+   0.005,
+   0.995
+  ]
+ },
+ "Steel_Almirah": {
+  "budget": 4000,
+  "dims": [
+   0.962,
+   0.64,
+   1.895
+  ],
+  "hierarchy": [
+   "Almirah_Body <- Steel_Almirah",
+   "Almirah_Door_L <- Steel_Almirah",
+   "Almirah_Door_R <- Steel_Almirah",
+   "Almirah_Hasp <- Steel_Almirah"
+  ],
+  "issues": [],
+  "lm_coverage": 0.72,
+  "max": [
+   0.481,
+   0.3,
+   1.895
+  ],
+  "min": [
+   -0.481,
+   -0.34,
+   0.0
+  ],
+  "module": "p_storage",
+  "overlap_cells": 0,
+  "part_tris": {
+   "Almirah_Body": 1188,
+   "Almirah_Door_L": 756,
+   "Almirah_Door_R": 756,
+   "Almirah_Hasp": 204
+  },
+  "parts": 4,
+  "parts_list": [
+   "Almirah_Body",
+   "Almirah_Door_L",
+   "Almirah_Door_R",
+   "Almirah_Hasp"
+  ],
+  "slots": [
+   "M_PaintedSteel_Grey",
+   "M_PaintedSteel_Green",
+   "M_Steel",
+   "M_Brass"
+  ],
+  "tris": 2904,
+  "uv0": [
+   0.004,
+   0.996,
+   0.004,
+   0.927
+  ]
+ },
+ "Steel_Thali": {
+  "budget": 600,
+  "dims": [
+   0.272,
+   0.272,
+   0.0135
+  ],
+  "hierarchy": [
+   "Thali_Body <- Steel_Thali"
+  ],
+  "issues": [],
+  "lm_coverage": 0.892,
+  "max": [
+   0.136,
+   0.136,
+   0.0175
+  ],
+  "min": [
+   -0.136,
+   -0.136,
+   0.004
+  ],
+  "module": "p_kitchen",
+  "overlap_cells": 0,
+  "part_tris": {
+   "Thali_Body": 336
+  },
+  "parts": 1,
+  "parts_list": [
+   "Thali_Body"
+  ],
+  "slots": [
+   "M_Steel"
+  ],
+  "tris": 336,
+  "uv0": [
+   0.002,
+   0.999,
+   0.002,
+   0.999
+  ]
+ },
+ "Steel_Tumbler": {
+  "budget": 600,
+  "dims": [
+   0.081,
+   0.0798,
+   0.0835
+  ],
+  "hierarchy": [
+   "Tumbler_Body <- Steel_Tumbler"
+  ],
+  "issues": [],
+  "lm_coverage": 0.889,
+  "max": [
+   0.0405,
+   0.0399,
+   0.084
+  ],
+  "min": [
+   -0.0405,
+   -0.0399,
+   0.0005
+  ],
+  "module": "p_kitchen",
+  "overlap_cells": 0,
+  "part_tris": {
+   "Tumbler_Body": 216
+  },
+  "parts": 1,
+  "parts_list": [
+   "Tumbler_Body"
+  ],
+  "slots": [
+   "M_Steel"
+  ],
+  "tris": 216,
+  "uv0": [
+   0.003,
+   0.997,
+   0.003,
+   0.875
+  ]
+ },
+ "Switchboard": {
+  "budget": 600,
+  "dims": [
+   0.25,
+   0.028,
+   0.13
+  ],
+  "hierarchy": [
+   "Switchboard_Detail <- Switchboard",
+   "Switchboard_Plate <- Switchboard"
+  ],
+  "issues": [],
+  "lm_coverage": 0.911,
+  "max": [
+   0.125,
+   0.0,
+   0.13
+  ],
+  "min": [
+   -0.125,
+   -0.028,
+   0.0
+  ],
+  "module": "p_power",
+  "overlap_cells": 0,
+  "part_tris": {
+   "Switchboard_Detail": 300,
+   "Switchboard_Plate": 108
+  },
+  "parts": 2,
+  "parts_list": [
+   "Switchboard_Detail",
+   "Switchboard_Plate"
+  ],
+  "slots": [
+   "M_PlasticWhite",
+   "M_PaintedSteel_Grey"
+  ],
+  "tris": 408,
+  "uv0": [
+   0.007,
+   0.974,
+   0.007,
+   0.993
+  ]
+ },
+ "TV_Cabinet": {
+  "budget": 2000,
+  "dims": [
+   1.05,
+   0.5,
+   0.9
+  ],
+  "hierarchy": [
+   "Cabinet <- TV_Cabinet",
+   "Cabinet_Detail <- TV_Cabinet",
+   "TV_Screen <- TV_Cabinet",
+   "Television <- TV_Cabinet"
+  ],
+  "issues": [],
+  "lm_coverage": 0.894,
+  "max": [
+   0.525,
+   0.25,
+   0.9
+  ],
+  "min": [
+   -0.525,
+   -0.25,
+   0.0
+  ],
+  "module": "p_living",
+  "overlap_cells": 0,
+  "part_tris": {
+   "Cabinet": 648,
+   "Cabinet_Detail": 88,
+   "TV_Screen": 24,
+   "Television": 540
+  },
+  "parts": 4,
+  "parts_list": [
+   "Cabinet",
+   "Cabinet_Detail",
+   "TV_Screen",
+   "Television"
+  ],
+  "slots": [
+   "M_Plywood",
+   "M_Steel",
+   "M_Rubber_Black",
+   "M_Glass",
+   "M_PlasticBeige"
+  ],
+  "tris": 1300,
+  "uv0": [
+   0.004,
+   0.996,
+   0.004,
+   0.973
+  ]
+ },
+ "Tawa": {
+  "budget": 600,
+  "dims": [
+   0.336,
+   0.23,
+   0.0136
+  ],
+  "hierarchy": [
+   "Tawa_Body <- Tawa"
+  ],
+  "issues": [],
+  "lm_coverage": 0.854,
+  "max": [
+   0.221,
+   0.115,
+   0.014
+  ],
+  "min": [
+   -0.115,
+   -0.115,
+   0.0004
+  ],
+  "module": "p_kitchen",
+  "overlap_cells": 0,
+  "part_tris": {
+   "Tawa_Body": 312
+  },
+  "parts": 1,
+  "parts_list": [
+   "Tawa_Body"
+  ],
+  "slots": [
+   "M_PaintedSteel_Grey",
+   "M_Steel"
+  ],
+  "tris": 312,
+  "uv0": [
+   0.002,
+   0.997,
+   0.002,
+   0.998
+  ]
+ },
+ "Tube_Light": {
+  "budget": 600,
+  "dims": [
+   1.248,
+   0.074,
+   0.096
+  ],
+  "hierarchy": [
+   "Tube_Bulb <- Tube_Light",
+   "Tube_Holders <- Tube_Light",
+   "Tube_Housing <- Tube_Light"
+  ],
+  "issues": [],
+  "lm_coverage": 0.891,
+  "max": [
+   0.624,
+   0.037,
+   0.1
+  ],
+  "min": [
+   -0.624,
+   -0.037,
+   0.004
+  ],
+  "module": "p_power",
+  "overlap_cells": 0,
+  "part_tris": {
+   "Tube_Bulb": 44,
+   "Tube_Holders": 88,
+   "Tube_Housing": 268
+  },
+  "parts": 3,
+  "parts_list": [
+   "Tube_Bulb",
+   "Tube_Holders",
+   "Tube_Housing"
+  ],
+  "slots": [
+   "M_Emissive_Tube",
+   "M_PlasticWhite"
+  ],
+  "tris": 400,
+  "uv0": [
+   0.001,
+   0.12,
+   0.001,
+   0.999
+  ]
+ },
+ "Wall_Clock": {
+  "budget": 600,
+  "dims": [
+   0.2983,
+   0.046,
+   0.2937
+  ],
+  "hierarchy": [
+   "Clock_Body <- Wall_Clock",
+   "Clock_Face <- Wall_Clock",
+   "Clock_Hands <- Wall_Clock",
+   "Clock_Ticks <- Wall_Clock"
+  ],
+  "issues": [],
+  "lm_coverage": 0.847,
+  "max": [
+   0.1491,
+   0.006,
+   0.2969
+  ],
+  "min": [
+   -0.1491,
+   -0.04,
+   0.0031
+  ],
+  "module": "p_living",
+  "overlap_cells": 0,
+  "part_tris": {
+   "Clock_Body": 216,
+   "Clock_Face": 68,
+   "Clock_Hands": 52,
+   "Clock_Ticks": 144
+  },
+  "parts": 4,
+  "parts_list": [
+   "Clock_Body",
+   "Clock_Face",
+   "Clock_Hands",
+   "Clock_Ticks"
+  ],
+  "slots": [
+   "M_PlasticWhite",
+   "M_Paper",
+   "M_Rubber_Black"
+  ],
+  "tris": 480,
+  "uv0": [
+   0.001,
+   0.629,
+   0.001,
+   0.999
+  ]
+ },
+ "Water_Purifier": {
+  "budget": 600,
+  "dims": [
+   0.3,
+   0.24,
+   0.44
+  ],
+  "hierarchy": [
+   "Purifier_Body <- Water_Purifier",
+   "Purifier_Spout <- Water_Purifier",
+   "Purifier_Tank <- Water_Purifier"
+  ],
+  "issues": [],
+  "lm_coverage": 0.883,
+  "max": [
+   0.15,
+   0.0,
+   0.44
+  ],
+  "min": [
+   -0.15,
+   -0.24,
+   0.0
+  ],
+  "module": "p_misc",
+  "overlap_cells": 0,
+  "part_tris": {
+   "Purifier_Body": 216,
+   "Purifier_Spout": 220,
+   "Purifier_Tank": 44
+  },
+  "parts": 3,
+  "parts_list": [
+   "Purifier_Body",
+   "Purifier_Spout",
+   "Purifier_Tank"
+  ],
+  "slots": [
+   "M_PlasticWhite",
+   "M_PlasticBlue",
+   "M_Steel",
+   "M_PaintedSteel_Grey",
+   "M_Glass"
+  ],
+  "tris": 480,
+  "uv0": [
+   0.003,
+   0.973,
+   0.004,
+   0.997
+  ]
+ },
+ "Window": {
+  "budget": 2000,
+  "dims": [
+   1.28,
+   0.19,
+   1.15
+  ],
+  "hierarchy": [
+   "Window_Frame <- Window",
+   "Window_Glass <- Window",
+   "Window_Grille <- Window"
+  ],
+  "issues": [],
+  "lm_coverage": 0.691,
+  "max": [
+   0.64,
+   0.075,
+   1.15
+  ],
+  "min": [
+   -0.64,
+   -0.115,
+   0.0
+  ],
+  "module": "p_storage",
+  "overlap_cells": 0,
+  "part_tris": {
+   "Window_Frame": 540,
+   "Window_Glass": 12,
+   "Window_Grille": 308
+  },
+  "parts": 3,
+  "parts_list": [
+   "Window_Frame",
+   "Window_Glass",
+   "Window_Grille"
+  ],
+  "slots": [
+   "M_Teak",
+   "M_Glass",
+   "M_Steel"
+  ],
+  "tris": 860,
+  "uv0": [
+   0.003,
+   0.997,
+   0.003,
+   0.664
+  ]
+ }
+}

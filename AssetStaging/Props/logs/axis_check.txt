@@ -1,0 +1,4 @@
+Blender source bounds  lo=(0.0, -0.4, 0.0)  hi=(0.22, 0.01, 1.0)
+(up stick 0..1 m on +Z, front marker at y=-0.35, right marker at x=+0.21)
+import axis_forward=Y axis_up=Z -> lo=[-0.01, -0.4, -0.0] hi=[0.22, 0.01, 1.0]
+import axis_forward=-Z axis_up=Y -> lo=[-0.01, -0.4, -0.0] hi=[0.22, 0.01, 1.0]
