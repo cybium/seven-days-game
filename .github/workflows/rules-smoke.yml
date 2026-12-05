@@ -3,11 +3,13 @@ on:
   push:
     paths:
       - 'Assets/SevenDays/Rules/**'
+      - 'Assets/Ridehli/Core/**'
       - 'tests/**'
       - '.github/workflows/rules-smoke.yml'
   pull_request:
     paths:
       - 'Assets/SevenDays/Rules/**'
+      - 'Assets/Ridehli/Core/**'
       - 'tests/**'
       - '.github/workflows/rules-smoke.yml'
   workflow_dispatch:
@@ -26,3 +28,6 @@ jobs:
       - name: Compile and exercise standalone rules
         shell: powershell
         run: '& ./tests/RulesSmoke.ps1'
+      - name: Compile and exercise the night core
+        shell: powershell
+        run: '& ./tests/NightCoreSmoke.ps1'
