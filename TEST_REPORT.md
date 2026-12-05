@@ -21,3 +21,11 @@ APK verification tooling: Verify-Android.ps1 was exercised with three disposable
 - Source: bb89b2bde3f50bbc068ea3054cd265e2bdf49c12; Unity inputs clean at launch, as recorded in Logs/FirstAndroidBuild.log.source.json.
 - Build failed before script compilation or scene generation. Logs/FirstAndroidBuild.log: "No valid Unity Editor license found. Please activate your license." Unity exit code 198. Android APK: not generated. Network/session tests: not run. ADB: zero authorized devices.
 - Blocker: owner must sign in to Unity Hub on the development laptop and confirm an active eligible Unity Personal or existing applicable license. No blind retries. After activation, build with tools/Build-Android.ps1 using a new log path so the first failure is preserved.
+
+## First successful Android build: 2026-12-05, 22:52:53 IST
+
+- The Unity Personal license passed actual Editor entitlement checks. A zero-byte orphaned lock from exit 198 was moved into ignored Logs after verifying no Unity Editor was running.
+- Clean source at build start: 51ba1a93552f762947f9e4e8f1da96d296fc0cca. Unity 6000.3.28f1 resolved NGO 2.12.0 and Transport 2.7.4, compiled player scripts, generated and built the Greybox scene, and reported Build Finished, Result: Success.
+- Local artifact: Builds/Android/SevenDays-debug.apk (27,542,162 bytes). SHA-256: 1A04D7A1F9BEB8908A2BA9C3732271D003B13EF204860D13771FD0031E6CBC60.
+- Independent SDK verification passed: com.cybium.sevendays, launcher declared, ARM64 Unity/IL2CPP native libraries, valid APK signature.
+- No authorized ADB device was present; install, launch, two-client LAN and all in-game gameplay remain unverified. Next: two actual desktop peers or desktop + Android when authorized. The later repository checkpoint records the generated scene and dependency lock, not a new APK build.

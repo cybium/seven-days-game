@@ -24,3 +24,6 @@
 *.zip
 .DS_Store
 Thumbs.db
+
+# Android Gradle/NDK scratch files
+/.utmp/
