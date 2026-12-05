@@ -10,18 +10,47 @@ namespace Ridehli.Core
     {
         private static readonly Paheli[] riddles = Build();
 
+        // Optional data-driven override installed by the presentation layer (paheli_m1.json).
+        // Kept null by default so the pure tests and the sample night loop are unchanged.
+        private static Paheli[] overrideSet;
+
+        /// <summary>Install a run's curated paheli (normally 3 of 6 chosen with the run seed).</summary>
+        public static void UseSet(Paheli[] set)
+        {
+            if (set == null || set.Length == 0)
+                throw new ArgumentException("A paheli set needs at least one riddle.", "set");
+            for (int i = 0; i < set.Length; ++i)
+            {
+                if (set[i] == null)
+                    throw new ArgumentException("A paheli set cannot contain null entries.", "set");
+            }
+            overrideSet = set;
+        }
+
+        /// <summary>Drop any override and return to the built-in sample set.</summary>
+        public static void ClearOverride()
+        {
+            overrideSet = null;
+        }
+
+        private static Paheli[] Current
+        {
+            get { return overrideSet ?? riddles; }
+        }
+
         /// <summary>Read-only sample set, in night order.</summary>
         public static Paheli[] All
         {
-            get { return riddles; }
+            get { return Current; }
         }
 
-        /// <summary>Deterministic riddle for a 1-based night; wraps after the sample set.</summary>
+        /// <summary>Deterministic riddle for a 1-based night; wraps after the set.</summary>
         public static Paheli ForNight(int night)
         {
             if (night < 1)
                 throw new ArgumentOutOfRangeException("night", "Night numbers are 1-based.");
-            return riddles[(night - 1) % riddles.Length];
+            Paheli[] set = Current;
+            return set[(night - 1) % set.Length];
         }
 
         public static Paheli Get(int id)

@@ -17,6 +17,8 @@ namespace SevenDays.Editor
         private const string DefaultApk = "Builds/Android/SevenDays-debug.apk";
 
         private const string FlatSpikeScenePath = "Assets/Ridehli/Scenes/FlatSpike.unity";
+        private const string M1ScenePath = "Assets/Ridehli/Scenes/Flat.unity";
+        private const string M1Apk = "Builds/Android/RIDEHLI-m1.apk";
         private const string FlatSpikeApk = "Builds/Android/RIDEHLI-look-spike.apk";
 
         [MenuItem("Seven Days/Open or Create Greybox")]
@@ -39,7 +41,14 @@ namespace SevenDays.Editor
                 throw new IOException("Could not save the greybox at " + ScenePath);
         }
 
+        /// <summary>Default build: the Milestone 1 First Night flat.</summary>
         public static void BuildAndroid()
+        {
+            RunBuild(() => BuildAndroidOrThrow(M1ScenePath, M1Apk, "com.cybium.ridehli.m1", "RIDEHLI First Night", false));
+        }
+
+        /// <summary>Legacy greybox build kept for comparison.</summary>
+        public static void BuildAndroidGreybox()
         {
             RunBuild(() => BuildAndroidOrThrow(ScenePath, DefaultApk, "com.cybium.sevendays", null, true));
         }
