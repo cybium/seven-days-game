@@ -1,0 +1,10 @@
+# GameCI Android pilot
+
+This branch is separate from the Windows development checkout. Keep the local Android build until a hosted run compiles, produces a signed ARM64 APK, passes artifact inspection and uploads that APK. A green dependency preflight, standalone tests, or a skipped build does not establish this.
+
+- Unity 6000.3.28f1, using the pinned Linux AMD64 GameCI Android image; the tag is about 8.13 GB compressed. The hosted Ubuntu job logs storage before and after pull and reclaims only unused preinstalled toolchains on its ephemeral VM.
+- The Android job reuses `SevenDays.Editor.BuildTools.BuildAndroid`, not the Windows PowerShell Unity launcher. Android SDK 36 is explicitly given to GameCI (Unity's project may otherwise declare auto, numeric zero). No release signing, store deployment, emulator, or paid runner.
+- Windows rules job compiles and tests the base and offline pure C# rules independently, with no Unity license. The licensed Unity Player build separately compiles the Unity scripts. No device or multiplayer claim is implied.
+- The branch-only push runs the pilot. Keep secrets out of source and diagnostics. For supported Personal activation use repository Actions Secrets `UNITY_LICENSE`, `UNITY_EMAIL`, `UNITY_PASSWORD`; for applicable existing serial-based licensing use `UNITY_SERIAL` in place of `UNITY_LICENSE`. Enter values directly in GitHub. An active personal license in Windows Hub does not establish a portable Linux license. Do not deactivate the local Editor to test this pilot. See [GameCI activation](https://game.ci/docs/github/activation/).
+- To retry after prerequisites change, push a new commit to this pilot branch. `workflow_dispatch` becomes usable from the GitHub UI after a workflow is available on the default branch; this pilot does not modify main.
+- Library cache keys include editor, platform, package/config hash and commit. Only the APK, checksum and build metadata are uploaded, for three days. No license files or logs are uploaded as artifacts.

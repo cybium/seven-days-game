@@ -1,0 +1,194 @@
+name: Android GameCI pilot
+
+on:
+  push:
+    branches: [ci/gameci-android]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: gameci-android-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  UNITY_EDITOR_VERSION: '6000.3.28f1'
+  GAMECI_IMAGE: 'unityci/editor:ubuntu-6000.3.28f1-android-3@sha256:60c6a9901ec12534a1698f2fc44e79c94c82860c89363306615107f0c51e5548'
+  APK: 'Builds/Android/SevenDays-ci-debug.apk'
+
+jobs:
+  rules:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compile and test standalone gameplay rules
+        shell: powershell
+        run: |
+          & ./tests/RulesSmoke.ps1
+          if (Test-Path ./tests/OfflineRulesSmoke.ps1) { & ./tests/OfflineRulesSmoke.ps1 }
+
+  android:
+    name: Hosted Android preflight and gated APK
+    if: github.repository == 'cybium/seven-days-game' && github.ref == 'refs/heads/ci/gameci-android'
+    needs: rules
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Confirm project version and make Docker disk space
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -Fx "m_EditorVersion: ${UNITY_EDITOR_VERSION}" ProjectSettings/ProjectVersion.txt
+          test "${RUNNER_ENVIRONMENT:-}" = github-hosted
+          root="$(docker info --format '{{.DockerRootDir}}')"
+          df -h / "$root"
+          # These toolchains are preinstalled on ephemeral Ubuntu runners; the pinned
+          # container supplies its own SDK, JDK and Unity dependencies.
+          sudo rm -rf -- /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/share/boost
+          df -h / "$root"
+          free_kib="$(df -Pk "$root" | awk 'NR==2 {print $4}')"
+          echo "Free before pull: $((free_kib/1024/1024)) GiB" >> "$GITHUB_STEP_SUMMARY"
+          if (( free_kib < 26*1024*1024 )); then
+            echo "::error::Docker filesystem has under 26 GiB available after cleanup."
+            exit 1
+          fi
+      - name: Pull pinned Android image and verify its tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker pull "$GAMECI_IMAGE"
+          root="$(docker info --format '{{.DockerRootDir}}')"
+          free_kib="$(df -Pk "$root" | awk 'NR==2 {print $4}')"
+          image_bytes="$(docker image inspect --format '{{.Size}}' "$GAMECI_IMAGE")"
+          {
+            echo "Free after pull: $((free_kib/1024/1024)) GiB"
+            echo "Docker image reported size: $image_bytes bytes"
+          } >> "$GITHUB_STEP_SUMMARY"
+          df -h / "$root"
+          docker run --rm --entrypoint /bin/bash "$GAMECI_IMAGE" -ceu '
+            base=/opt/unity/Editor
+            test -x "$base/Unity"
+            sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$base/Data/PlaybackEngines/AndroidPlayer/SDK}}"
+            ndk="${ANDROID_NDK_HOME:-$base/Data/PlaybackEngines/AndroidPlayer/NDK}"
+            jdk="${JAVA_HOME:-$base/Data/PlaybackEngines/AndroidPlayer/OpenJDK}"
+            test -f "$sdk/platforms/android-36/android.jar"
+            test -x "$sdk/build-tools/36.0.0/aapt2"
+            test -x "$sdk/build-tools/36.0.0/apksigner"
+            grep -E "^Pkg.Revision" "$ndk/source.properties"
+            "$jdk/bin/java" -version
+            echo "Android 36 SDK, build tools, NDK and JDK present"
+          '
+          if (( free_kib < 8*1024*1024 )); then
+            echo "::error::Docker image leaves under 8 GiB for Library and build intermediates."
+            exit 1
+          fi
+      - name: Check activation prerequisite
+        id: license
+        shell: bash
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$UNITY_EMAIL" && -n "$UNITY_PASSWORD" && ( -n "$UNITY_LICENSE" || -n "$UNITY_SERIAL" ) ]]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Unity CI activation secrets are absent. Preflight is not an APK build."
+            echo "APK not attempted: Unity activation secrets are missing." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Restore Unity Library
+        if: steps.license.outputs.ready == 'true'
+        id: library
+        timeout-minutes: 6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: Library
+          key: seven-days-linux-6000.3.28f1-android-arm64-${{ hashFiles('Packages/manifest.json', 'Packages/packages-lock.json', 'ProjectSettings/**') }}-${{ github.sha }}
+          restore-keys: |
+            seven-days-linux-6000.3.28f1-android-arm64-${{ hashFiles('Packages/manifest.json', 'Packages/packages-lock.json', 'ProjectSettings/**') }}-
+      - name: Compile Unity and build signed ARM64 APK
+        if: steps.license.outputs.ready == 'true'
+        timeout-minutes: 35
+        uses: game-ci/unity-builder@adaf7cd8f42fd48fbbf2d4f5f67ca30d87f819f1 # v5.0.1
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+        with:
+          unityVersion: '6000.3.28f1'
+          targetPlatform: Android
+          customImage: ${{ env.GAMECI_IMAGE }}
+          buildMethod: SevenDays.Editor.BuildTools.BuildAndroid
+          buildsPath: Builds
+          androidExportType: androidPackage
+          androidTargetSdkVersion: '36'
+          customParameters: -sevenDaysApkPath Builds/Android/SevenDays-ci-debug.apk
+          manualExit: true
+          versioning: None
+      - name: Verify package, signing and build provenance
+        if: steps.license.outputs.ready == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - "$APK" <<'PY'
+          import sys, zipfile
+          from pathlib import Path
+          p = Path(sys.argv[1])
+          with zipfile.ZipFile(p) as z:
+              for name in ("AndroidManifest.xml", "classes.dex"):
+                  if z.getinfo(name).file_size == 0:
+                      raise SystemExit(f"Missing payload: {name}")
+              for library in ("libunity.so", "libil2cpp.so"):
+                  with z.open("lib/arm64-v8a/" + library) as f:
+                      header = f.read(20)
+                  if header[:6] != b"\x7fELF\x02\x01" or int.from_bytes(header[18:20], "little") != 183:
+                      raise SystemExit(f"Invalid ARM64 ELF: {library}")
+          PY
+          docker run --rm --entrypoint /bin/bash -v "$GITHUB_WORKSPACE:/workspace:ro" "$GAMECI_IMAGE" -ceu '
+            base=/opt/unity/Editor/Data/PlaybackEngines/AndroidPlayer
+            sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$base/SDK}}"
+            export JAVA_HOME="${JAVA_HOME:-$base/OpenJDK}"
+            tools="$sdk/build-tools/36.0.0"
+            apk="/workspace/$1"
+            "$tools/aapt2" dump badging "$apk" >/tmp/seven-days-badging.txt
+            prefix="$(printf "package: name=\047%s\047 " com.cybium.sevendays)"
+            grep -Fq "$prefix" /tmp/seven-days-badging.txt
+            grep -q "^launchable-activity:" /tmp/seven-days-badging.txt
+            "$tools/apksigner" verify "$apk"
+          ' _ "$APK"
+          sha256sum "$APK" > Builds/Android/SHA256SUMS.txt
+          printf 'Source: %s\nUnity: %s\nBytes: %s\n' "$GITHUB_SHA" "$UNITY_EDITOR_VERSION" "$(stat -c %s "$APK")" > Builds/Android/BUILD_INFO.txt
+          {
+            echo "Signed ARM64 APK verified (launch and gameplay not tested)."
+            cat Builds/Android/BUILD_INFO.txt Builds/Android/SHA256SUMS.txt
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload verified debug APK
+        if: steps.license.outputs.ready == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: SevenDays-Android-${{ github.run_number }}
+          path: |
+            Builds/Android/SevenDays-ci-debug.apk
+            Builds/Android/SHA256SUMS.txt
+            Builds/Android/BUILD_INFO.txt
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
+      - name: Save Unity Library for subsequent runs
+        if: steps.license.outputs.ready == 'true' && steps.library.outputs.cache-hit != 'true'
+        timeout-minutes: 6
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: Library
+          key: ${{ steps.library.outputs.cache-primary-key }}
