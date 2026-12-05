@@ -27,8 +27,12 @@ jobs:
       - name: Compile and test standalone gameplay rules
         shell: powershell
         run: |
-          & ./tests/RulesSmoke.ps1
-          if (Test-Path ./tests/OfflineRulesSmoke.ps1) { & ./tests/OfflineRulesSmoke.ps1 }
+          powershell.exe -NoProfile -File ./tests/RulesSmoke.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (Test-Path ./tests/OfflineRulesSmoke.ps1) {
+            powershell.exe -NoProfile -File ./tests/OfflineRulesSmoke.ps1
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
 
   android:
     name: Hosted Android preflight and gated APK
