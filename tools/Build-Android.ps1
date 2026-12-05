@@ -2,7 +2,8 @@
 param(
     [string]$EditorPath = (Join-Path ${env:ProgramFiles} 'Unity\Hub\Editor\6000.3.28f1\Editor\Unity.exe'),
     [string]$ApkPath = 'Builds\Android\SevenDays-debug.apk',
-    [string]$LogPath = ''
+    [string]$LogPath = '',
+    [switch]$IncludeEmulatorAbi
 )
 
 Set-StrictMode -Version 3.0
@@ -55,6 +56,7 @@ $unityArgs = @(
     '-buildTarget', 'Android', '-executeMethod', 'SevenDays.Editor.BuildTools.BuildAndroid',
     '-sevenDaysApkPath', ('"{0}"' -f $ApkPath), '-logFile', ('"{0}"' -f $LogPath)
 )
+if ($IncludeEmulatorAbi) { $unityArgs += '-sevenDaysIncludeEmulatorAbi' }
 Write-Host "Unity build log: $LogPath"
 $process = Start-Process -FilePath $EditorPath -ArgumentList $unityArgs -WorkingDirectory $project -Wait -PassThru
 if ($process.ExitCode -ne 0) {

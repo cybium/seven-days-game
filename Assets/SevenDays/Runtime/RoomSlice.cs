@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using Unity.Collections;
@@ -74,7 +75,7 @@ namespace SevenDays
             }
             knockClip.SetData(samples,0);
             var n = new GameObject("Network");
-            n.transform.SetParent(transform);
+            n.SetActive(false);
             transport = n.AddComponent<UnityTransport>();
             net = n.AddComponent<NetworkManager>();
             net.NetworkConfig = new NetworkConfig {
@@ -89,6 +90,7 @@ namespace SevenDays
             };
             net.OnClientConnectedCallback += Connected;
             net.OnClientDisconnectCallback += Disconnected;
+            n.SetActive(true);
             MakeRoom();
         }
 
@@ -136,11 +138,11 @@ namespace SevenDays
             o.transform.SetParent(transform);
             o.transform.position = position;
             o.transform.localScale = size;
-            o.GetComponent<Renderer>().material.color = color;
+            GreyboxPalette.Apply(o.GetComponent<Renderer>(),color);
             return o;
         }
 
-        void StartNet(bool host)
+        void StartNet(bool host, bool fromGui = true)
         {
             if (!host && (!System.Net.IPAddress.TryParse(address.Trim(), out var ip) || ip.AddressFamily != System.Net.Sockets.AddressFamily.InterNetwork)) { status = "Enter the host's LAN IPv4 address."; return; }
             transport.SetConnectionData(host ? "127.0.0.1" : address.Trim(), Port, "0.0.0.0");
@@ -148,8 +150,7 @@ namespace SevenDays
             yaw = pitch = 0;
             phase = viewPhase = Phase.Lobby;
             status = host ? "Hosting LAN on UDP 7777." : "Connecting...";
-            GUI.FocusControl(null);
-            GUIUtility.keyboardControl = 0;
+            if (fromGui) { GUI.FocusControl(null); GUIUtility.keyboardControl = 0; }
             viewDay = viewCount = seenEvent = 0;
             viewHide = -1;
             viewRole = Role.Living;
@@ -160,11 +161,35 @@ namespace SevenDays
             net.CustomMessagingManager.RegisterNamedMessageHandler(ActMsg, ReceiveAction);
             net.CustomMessagingManager.RegisterNamedMessageHandler(ViewMsg, ReceiveView);
             registered = true;
+            if (host) {
+                Connected(NetworkManager.ServerClientId);
+                viewCount = players.Count;
+                Debug.Log("[SEVEN DAYS] LAN host local lobby registered: " + viewCount);
+            }
+        }
+
+        public void BeginHostSmoke() { StartCoroutine(HostSmoke()); }
+        IEnumerator HostSmoke()
+        {
+            yield return null;
+            StartNet(true,false);
+            yield return new WaitForSecondsRealtime(2);
+            bool pass = net.IsServer && net.IsListening && viewCount == 1 && players.ContainsKey(NetworkManager.ServerClientId);
+            Debug.Log(pass ? "[SD-SMOKE] HOST PASS one locally registered host" : "[SD-SMOKE] HOST FAIL lobby lacks local host");
+            if (net.IsListening) net.Shutdown();
+            yield return null;
+            Application.Quit(pass ? 0 : 1);
+        }
+        void OnDestroy()
+        {
+            if(net == null) return;
+            if(net.IsListening) net.Shutdown();
+            Destroy(net.gameObject);
         }
 
         void Connected(ulong id)
         {
-            if (net.IsServer) players[id] = new Player();
+            if (net.IsServer && !players.ContainsKey(id)) players.Add(id,new Player());
         }
 
         void Disconnected(ulong id)
@@ -184,6 +209,7 @@ namespace SevenDays
                     avatars.Clear();
                 }
                 eyes.transform.SetPositionAndRotation(new Vector3(0,1.65f,-1.4f), Quaternion.identity);
+                GreyboxPalette.Lighting(.88f,Color.white,eyes,0);
                 return;
             }
             if (!registered) return;
@@ -197,7 +223,8 @@ namespace SevenDays
             lamp.color = viewPhase == Phase.Hunt || viewPhase == Phase.Warning ? new Color(1,.24f,.12f)
                 : viewRole == Role.Ghost ? new Color(.27f,.61f,1) : viewDay > 0 ? new Color(.58f,.72f,1) : new Color(1,.85f,.65f);
             lamp.intensity = viewPhase == Phase.Hunt ? .65f : 2.1f;
-            tv.material.color = viewPhase == Phase.Broadcast ? Color.Lerp(Color.blue, Color.white, Mathf.PingPong(now * .5f, .7f)) : Color.black;
+            GreyboxPalette.Lighting(viewPhase == Phase.Hunt ? .21f : .86f,lamp.color,eyes,0);
+            GreyboxPalette.Recolor(tv,viewPhase == Phase.Broadcast ? Color.Lerp(Color.blue, Color.white, Mathf.PingPong(now * .5f, .7f)) : Color.black);
 
             tvSilhouette.gameObject.SetActive(viewPhase == Phase.Broadcast);
             if (viewPhase == Phase.Broadcast) {
@@ -206,7 +233,7 @@ namespace SevenDays
                 tvSilhouette.position = pos;
             }
             if (net.IsServer) Advance(now);
-            if (now < nextTick || !net.IsConnectedClient) return;
+            if (now < nextTick || (!net.IsServer && !net.IsConnectedClient)) return;
             nextTick = now + .1f;
             if (net.IsServer) {
                 SetMove(net.LocalClientId,local,yaw);

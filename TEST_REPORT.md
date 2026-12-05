@@ -29,3 +29,9 @@ APK verification tooling: Verify-Android.ps1 was exercised with three disposable
 - Local artifact: Builds/Android/SevenDays-debug.apk (27,542,162 bytes). SHA-256: 1A04D7A1F9BEB8908A2BA9C3732271D003B13EF204860D13771FD0031E6CBC60.
 - Independent SDK verification passed: com.cybium.sevendays, launcher declared, ARM64 Unity/IL2CPP native libraries, valid APK signature.
 - No authorized ADB device was present; install, launch, two-client LAN and all in-game gameplay remain unverified. Next: two actual desktop peers or desktop + Android when authorized. The later repository checkpoint records the generated scene and dependency lock, not a new APK build.
+
+## First phone feedback and repair candidate
+
+Owner reported that the original signed APK launched on Android but its 3D world was magenta, repeated errors appeared and host lobby reported zero. No device was connected to this Windows host at intake, so original Android logcat was unavailable. Static inspection: original project used built-in rendering and automatic Android API order, and created primitive meshes at runtime using an implicit default material. The repair candidate explicitly packages a GLES3-compatible material and initializes LAN separately, with local host registration and an automated host check. Exact causes of the reported runtime errors are not assumed from the screenshots.
+
+New offline phase/answer/rescue core passed 26 standalone PowerShell checks, in addition to the existing 15 rules checks. This checkpoint is not yet compiled or tested on device. The original signed ARM64 APK is preserved.

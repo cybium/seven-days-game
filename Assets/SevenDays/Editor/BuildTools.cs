@@ -5,6 +5,8 @@ using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
 
 namespace SevenDays.Editor
 {
@@ -20,17 +22,16 @@ namespace SevenDays.Editor
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
                 return;
 
-            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath) != null)
-            {
-                EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
-                return;
-            }
-
+            bool existing = AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath) != null;
             if (!AssetDatabase.IsValidFolder(SceneFolder))
                 AssetDatabase.CreateFolder("Assets/SevenDays", "Scenes");
-
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            new GameObject("Seven Days").AddComponent<global::SevenDays.RoomSlice>();
+            Scene scene = existing ? EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single) :
+                EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            if (UnityEngine.Object.FindFirstObjectByType<global::SevenDays.GameEntry>() != null) return;
+            var legacy = UnityEngine.Object.FindFirstObjectByType<global::SevenDays.RoomSlice>();
+            GameObject root = legacy == null ? new GameObject("Seven Days") : legacy.gameObject;
+            if (legacy != null) UnityEngine.Object.DestroyImmediate(legacy);
+            root.AddComponent<global::SevenDays.GameEntry>();
             if (!EditorSceneManager.SaveScene(scene, ScenePath))
                 throw new IOException("Could not save the greybox at " + ScenePath);
         }
@@ -66,8 +67,8 @@ namespace SevenDays.Editor
             string apk = ResolveApkPath();
             Directory.CreateDirectory(Path.GetDirectoryName(apk));
             OpenOrCreateGreybox();
-            if (UnityEngine.Object.FindFirstObjectByType<global::SevenDays.RoomSlice>() == null)
-                throw new InvalidOperationException(ScenePath + " must contain an active RoomSlice.");
+            if (UnityEngine.Object.FindFirstObjectByType<global::SevenDays.GameEntry>() == null)
+                throw new InvalidOperationException(ScenePath + " must contain an active GameEntry.");
 
             bool oldBundle = EditorUserBuildSettings.buildAppBundle;
             bool oldExportProject = EditorUserBuildSettings.exportAsGoogleAndroidProject;
@@ -75,6 +76,8 @@ namespace SevenDays.Editor
             var oldArchitectures = PlayerSettings.Android.targetArchitectures;
             var oldBackend = PlayerSettings.GetScriptingBackend(NamedBuildTarget.Android);
             string oldIdentifier = PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.Android);
+            bool oldDefaultGraphics = PlayerSettings.GetUseDefaultGraphicsAPIs(BuildTarget.Android);
+            var oldGraphics = PlayerSettings.GetGraphicsAPIs(BuildTarget.Android);
             try
             {
                 EditorUserBuildSettings.buildAppBundle = false;
@@ -82,6 +85,10 @@ namespace SevenDays.Editor
                 PlayerSettings.Android.useCustomKeystore = false;
                 PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
                 PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+                if (Array.IndexOf(Environment.GetCommandLineArgs(),"-sevenDaysIncludeEmulatorAbi") >= 0)
+                    PlayerSettings.Android.targetArchitectures |= AndroidArchitecture.X86_64;
+                PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android,false);
+                PlayerSettings.SetGraphicsAPIs(BuildTarget.Android,new[] { GraphicsDeviceType.OpenGLES3 });
                 PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.cybium.sevendays");
 
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
@@ -106,6 +113,8 @@ namespace SevenDays.Editor
                 PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, oldBackend);
                 PlayerSettings.Android.targetArchitectures = oldArchitectures;
                 PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, oldIdentifier);
+                if (oldGraphics.Length > 0) PlayerSettings.SetGraphicsAPIs(BuildTarget.Android,oldGraphics);
+                PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android,oldDefaultGraphics);
             }
         }
 
