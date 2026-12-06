@@ -172,6 +172,9 @@ namespace Ridehli
 
             switch (shot)
             {
+                case "tips":
+                    Place(new Vector3(0.4f, 0.05f, -2.4f), 200f);
+                    break;
                 case "brief":
                     Place(new Vector3(0.4f, 0.05f, -4.75f), 6f);
                     break;
@@ -183,11 +186,20 @@ namespace Ridehli
                     player.SetTorch(true);
                     break;
                 case "halloff":
-                    Place(new Vector3(0.05f, 0.05f, 2.2f), 0f);
+                    Place(new Vector3(0.05f, 0.05f, 3.9f), 180f);
                     break;
                 case "hall":
-                    Place(new Vector3(0.05f, 0.05f, 2.2f), 0f);
+                    Place(new Vector3(0.05f, 0.05f, 3.9f), 180f);
                     player.SetTorch(true);
+                    break;
+                case "entityfar":
+                    Place(new Vector3(0.05f, 0.05f, -0.5f), 0f);
+                    if (entity != null)
+                    {
+                        Vector3 far = player.transform.position + player.transform.forward * 5.4f;
+                        entity.TeleportTo(far);
+                        Session.MoveEntity(ZoneVolume.IdAt(far), far.x, far.z);
+                    }
                     break;
                 case "hallback":
                     Place(new Vector3(0f, 0.05f, 4.6f), 180f);
@@ -314,6 +326,7 @@ namespace Ridehli
                 hud.SetSubtitle("Bijli hai. Computer par jaakar aaj ki paheli padho.",
                     "The lights are on. Read tonight's paheli at the computer.");
                 hud.Flash("Raat 1", "Night 1");
+                hud.ShowTips();
             }
             if (entity != null) entity.SetMotorEnabled(true);
             Log("[RIDEHLI] run start seed=" + seed + " paheli=" + string.Join(",", Array.ConvertAll(chosen, p => p.EvidenceItemId)));
@@ -491,9 +504,12 @@ namespace Ridehli
                         hud.SetCarried("");
                         hud.Flash("Raat " + Session.Director.Night, "Night " + Session.Director.Night);
                         hud.SetSubtitle("Bijli hai. Computer par paheli padho.", "Lights are on. Read the paheli at the computer.");
+                        if (Session.Director.Night == 1) hud.ShowTips();
+                        else hud.HideTips();
                     }
                     break;
                 case NightPhase.PowerCut:
+                    if (hud != null) hud.HideTips();
                     SetLightsOn(false);
                     SetLivingWarm(true);
                     SpawnEvidence();
@@ -714,8 +730,7 @@ namespace Ridehli
                 if (hud != null && Session.Riddle != null)
                 {
                     hud.ShowCrt(true, "AAJ KI PAHELI / TONIGHT'S PAHELI",
-                        hud.Pair(Session.Riddle.TextHinglish, Session.Riddle.TextEnglish, 32, 26) +
-                        "\n\n<size=26>" + hud.Pair(Session.Riddle.EvidenceHintHinglish, Session.Riddle.EvidenceHintEnglish, 26, 22) + "</size>");
+                        hud.CrtBodyText(Session.Riddle), hud.CrtHintText(Session.Riddle));
                 }
                 return;
             }
@@ -861,10 +876,20 @@ namespace Ridehli
 
             if (player != null && Session != null && Session.Entity != null)
             {
-                float proximity = Mathf.Clamp01(1f - PlayerDistance / 9f);
-                if (hud != null) hud.SetHeartbeat(proximity * proximity);
+                // Heartbeat only when it is actually hunting and close; the safe room is muffled.
+                NightPhase now = Session.Director.Phase;
+                bool dangerous = now == NightPhase.PowerCut || now == NightPhase.Answering || now == NightPhase.PenaltyHunt;
+                float close = Mathf.Clamp01(1f - (PlayerDistance - 1.2f) / 7f);
+                float proximity = dangerous ? close * close : 0f;
+                if (IsHiding) proximity *= 0.6f;
+                Survivor me = Session.GetSurvivor(SurvivorId);
+                bool sameRoom = me != null && Session.Entity.Zone == me.Zone;
+                if (me != null && me.Zone == Flat.SafeRoomZone) proximity *= 0.25f;
+                // Only a pulse when it is in your room or right on top of you: a wall is a wall.
+                if (!sameRoom && PlayerDistance > 3f) proximity = 0f;
+                if (hud != null) hud.SetHeartbeat(proximity);
                 AudioSource heart = HeartbeatSource();
-                heart.volume = Mathf.Lerp(0.12f, 0.62f, proximity * proximity);
+                heart.volume = Mathf.Lerp(0.06f, 0.5f, proximity);
                 heart.pitch = Mathf.Lerp(0.94f, 1.12f, proximity);
 
                 NightPhase current = Session.Director.Phase;
@@ -917,8 +942,7 @@ namespace Ridehli
                 if (d < 2.6f)
                 {
                     hud.ShowCrt(true, "AAJ KI PAHELI / TONIGHT'S PAHELI",
-                        hud.Pair(Session.Riddle.TextHinglish, Session.Riddle.TextEnglish, 30, 24) +
-                        "\n\n<size=24>" + hud.Pair(Session.Riddle.EvidenceHintHinglish, Session.Riddle.EvidenceHintEnglish, 24, 20) + "</size>");
+                        hud.CrtBodyText(Session.Riddle), hud.CrtHintText(Session.Riddle));
                 }
                 else hud.ShowCrt(false, "", "");
             }

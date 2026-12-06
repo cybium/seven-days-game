@@ -857,9 +857,9 @@ namespace Ridehli.EditorTools
         static void BuildLights()
         {
             // --- Baked power-cut: warm inverter living room, blue-black elsewhere.
-            BakedPoint("BakedLivingTube", new Vector3(-0.4f, 2.45f, -3.0f), new Color(1f, 0.66f, 0.34f), 9f, 7f);
-            BakedPoint("BakedLivingFill", new Vector3(0.4f, 1.6f, -1.8f), new Color(1f, 0.6f, 0.3f), 2.5f, 4f);
-            BakedPoint("BakedHallSpill", new Vector3(0f, 1.9f, -0.6f), new Color(1f, 0.7f, 0.42f), 1.4f, 3f);
+            BakedPoint("BakedLivingTube", new Vector3(-0.4f, 2.45f, -3.0f), new Color(1f, 0.82f, 0.66f), 7.5f, 7f);
+            BakedPoint("BakedLivingFill", new Vector3(0.4f, 1.6f, -1.8f), new Color(1f, 0.78f, 0.62f), 2f, 4f);
+            BakedPoint("BakedHallSpill", new Vector3(0f, 1.9f, -0.6f), new Color(1f, 0.84f, 0.72f), 1.1f, 3f);
             // Moon from the balcony into the living room.
             BakedDir("BakedMoon", new Vector3(30f, 10f, 0f), new Color(0.55f, 0.68f, 1f), 1.1f);
             BakedSpot("BakedSodiumBalcony", new Vector3(0.6f, 2.2f, -8.4f), new Vector3(72f, 0f, 0f), new Color(1f, 0.55f, 0.2f), 7f, 10f, 70f);
@@ -897,8 +897,8 @@ namespace Ridehli.EditorTools
             fill.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
 
             // --- Living warm group: the 2 realtime inverter lights that die in a penalty hunt.
-            RTPoint(livingWarm, "WarmTube", new Vector3(-0.4f, 2.35f, -3.0f), new Color(1f, 0.63f, 0.34f), 3.4f, 6.5f);
-            RTPoint(livingWarm, "WarmFill", new Vector3(0f, 1.7f, -1.8f), new Color(1f, 0.6f, 0.32f), 1.4f, 4.5f);
+            RTPoint(livingWarm, "WarmTube", new Vector3(-0.4f, 2.35f, -3.0f), new Color(1f, 0.84f, 0.7f), 2.6f, 6.5f);
+            RTPoint(livingWarm, "WarmFill", new Vector3(0f, 1.7f, -1.8f), new Color(1f, 0.82f, 0.68f), 1.1f, 4.5f);
             livingWarm.gameObject.SetActive(false);
         }
 
@@ -1081,7 +1081,7 @@ namespace Ridehli.EditorTools
             go.transform.localPosition = new Vector3(-1.6f, 0f, 3.4f);
             var agent = go.AddComponent<NavMeshAgent>();
             agent.radius = 0.28f;
-            agent.height = 2.3f;
+            agent.height = 2.1f;
             agent.baseOffset = 0f;
             agent.speed = 0.95f;
             agent.angularSpeed = 240f;
@@ -1094,79 +1094,78 @@ namespace Ridehli.EditorTools
             var bodyRoot = new GameObject("BodyRoot");
             bodyRoot.transform.SetParent(visual.transform, false);
 
-            Material skin = Lit("EntitySkin", null, new Color(0.60f, 0.58f, 0.55f), 0.18f, 0f);
-            Material skinDeep = Lit("EntitySkinDeep", null, new Color(0.42f, 0.41f, 0.39f), 0.14f, 0f);
-            Material hair = Lit("EntityHair", null, new Color(0.014f, 0.013f, 0.016f), 0.32f, 0f);
-            Material drape = Lit("EntityDrape", FlatSpikeAssets.LoadTexture("Fabric066"), new Color(0.30f, 0.21f, 0.16f), 0.05f, 0f);
+            // Low albedo, desaturated: it should be a shape in the dark, not a lit mannequin.
+            Material skin = Lit("EntitySkin", null, new Color(0.20f, 0.21f, 0.18f), 0.18f, 0f);
+            Material skinDeep = Lit("EntitySkinDeep", null, new Color(0.085f, 0.095f, 0.08f), 0.10f, 0f);
+            Material hair = Lit("EntityHair", null, new Color(0.012f, 0.012f, 0.014f), 0.45f, 0f);
+            Material drape = Lit("EntityDrape", FlatSpikeAssets.LoadTexture("Fabric066"), new Color(0.34f, 0.33f, 0.28f), 0.04f, 0f);
 
-            // Too tall, too thin: 2.3 m, shoulders barely wider than the head.
-            Cyl(bodyRoot.transform, "Pelvis", new Vector3(0f, 1.02f, 0f), Vector3.zero, 0.11f, 0.16f, 10, skinDeep, 2f, false, false);
-            var torso = Cyl(bodyRoot.transform, "Torso", new Vector3(0f, 1.34f, 0f), Vector3.zero, 0.105f, 0.62f, 12, skin, 2f, false, false);
-            torso.transform.localScale = new Vector3(1.18f, 1f, 0.72f);
-            for (int i = 0; i < 4; i++)
-                Cyl(bodyRoot.transform, "Rib" + i, new Vector3(0f, 1.14f + i * 0.1f, 0f), Vector3.zero, 0.108f, 0.012f, 12, skinDeep, 2f, false, false)
-                    .transform.localScale = new Vector3(1.2f, 1f, 0.75f);
-            Limb(bodyRoot.transform, "Collar", new Vector3(-0.185f, 1.63f, 0f), new Vector3(0.185f, 1.63f, 0f), 0.032f, skin);
-            Limb(bodyRoot.transform, "Neck", new Vector3(0f, 1.62f, 0f), new Vector3(0f, 1.98f, 0f), 0.033f, skin);
-            var skull = Ball(bodyRoot.transform, "Skull", new Vector3(0f, 2.1f, 0f), 0.105f, skin);
-            skull.transform.localScale = new Vector3(0.92f, 1.22f, 1f);
+            // Hunched: hips at 1.22 m, the spine leans 22 degrees forward and the head hangs lower.
+            Cyl(bodyRoot.transform, "Pelvis", new Vector3(0f, 1.16f, 0.01f), Vector3.zero, 0.10f, 0.14f, 10, skinDeep, 2f, false, false);
+            var lean = new GameObject("Lean");
+            lean.transform.SetParent(bodyRoot.transform, false);
+            lean.transform.localPosition = new Vector3(0f, 1.2f, 0.02f);
+            lean.transform.localRotation = Quaternion.Euler(30f, 0f, 0f);
+            Transform spine = lean.transform;
 
-            // Long black hair hanging over the whole face, down past the collarbones.
-            var cap = Ball(bodyRoot.transform, "HairCap", new Vector3(0f, 2.1f, -0.012f), 0.123f, hair);
+            Cyl(spine, "Spine", new Vector3(0f, 0.24f, 0f), Vector3.zero, 0.09f, 0.56f, 10, skin, 2f, false, false)
+                .transform.localScale = new Vector3(1.1f, 1f, 0.72f);
+            Limb(spine, "Collar", new Vector3(-0.155f, 0.5f, 0f), new Vector3(0.155f, 0.5f, 0f), 0.028f, skin);
+            Limb(spine, "Neck", new Vector3(0f, 0.5f, 0.02f), new Vector3(0f, 0.7f, 0.14f), 0.028f, skin);
+
+            // The head hangs bowed; long wet hair falls over the whole face.
+            var headRoot = new GameObject("HeadRoot");
+            headRoot.transform.SetParent(spine, false);
+            headRoot.transform.localPosition = new Vector3(0f, 0.68f, 0.13f);
+            var skull = Ball(headRoot.transform, "Skull", new Vector3(0f, 0.09f, 0f), 0.095f, skin);
+            skull.transform.localScale = new Vector3(0.9f, 1.2f, 1f);
+            var cap = Ball(headRoot.transform, "HairCap", new Vector3(0f, 0.09f, -0.008f), 0.112f, hair);
             cap.transform.localScale = new Vector3(1f, 1.02f, 1.06f);
             for (int i = 0; i < 5; i++)
             {
-                float x = -0.056f + i * 0.028f;
-                var strand = Box(bodyRoot.transform, "Hair" + i, new Vector3(x, 1.95f + (i % 2) * 0.02f, 0.088f),
-                    new Vector3(0.028f, 0.62f + (i % 3) * 0.05f, 0.012f), hair, 4f, false, false);
-                strand.transform.localRotation = Quaternion.Euler(3f, 0f, (i - 2f) * 1.6f);
+                float x = -0.05f + i * 0.025f;
+                var strand = Box(headRoot.transform, "Hair" + i, new Vector3(x, -0.14f + (i % 2) * 0.02f, 0.082f),
+                    new Vector3(0.025f, 0.72f + (i % 3) * 0.06f, 0.012f), hair, 4f, false, false);
+                strand.transform.localRotation = Quaternion.Euler(2f, 0f, (i - 2f) * 1.4f);
             }
             for (int side = -1; side <= 1; side += 2)
             {
-                var sideHair = Box(bodyRoot.transform, "HairSide" + (side < 0 ? "L" : "R"),
-                    new Vector3(side * 0.105f, 1.94f, 0.02f), new Vector3(0.03f, 0.6f, 0.16f), hair, 4f, false, false);
-                sideHair.transform.localRotation = Quaternion.Euler(0f, 0f, side * 4f);
+                var sideHair = Box(headRoot.transform, "HairSide" + (side < 0 ? "L" : "R"),
+                    new Vector3(side * 0.094f, -0.1f, 0.012f), new Vector3(0.026f, 0.64f, 0.14f), hair, 4f, false, false);
+                sideHair.transform.localRotation = Quaternion.Euler(0f, 0f, side * 3f);
             }
 
-            // Sari-like drape: long skirt to the ankles, a sash, and a pallu down one side.
-            var skirt = Cyl(bodyRoot.transform, "Skirt", new Vector3(0f, 0.52f, 0f), Vector3.zero, 0.18f, 0.86f, 12, drape, 1.5f, false, false);
-            skirt.transform.localScale = new Vector3(1f, 1f, 0.82f);
-            Cyl(bodyRoot.transform, "Sash", new Vector3(0f, 0.98f, 0f), Vector3.zero, 0.13f, 0.1f, 12, drape, 1.5f, false, false)
-                .transform.localScale = new Vector3(1.05f, 1f, 0.82f);
-            var pallu = Box(bodyRoot.transform, "Pallu", new Vector3(-0.12f, 1.3f, 0.085f), new Vector3(0.13f, 0.56f, 0.012f), drape, 2f, false, false);
-            pallu.transform.localRotation = Quaternion.Euler(0f, 0f, -5f);
+            // The drape covers the body from the shoulders to the shins; only forearms and feet show.
+            var skirt = Cyl(bodyRoot.transform, "Skirt", new Vector3(0f, 0.8f, 0.1f), Vector3.zero, 0.155f, 1.4f, 12, drape, 1.6f, false, false);
+            skirt.transform.localRotation = Quaternion.Euler(-2f, 0f, 0f);
+            skirt.transform.localScale = new Vector3(1f, 1f, 0.85f);
+            var shawl = Cyl(bodyRoot.transform, "Shawl", new Vector3(0f, 1.52f, 0.2f), Vector3.zero, 0.16f, 0.24f, 12, drape, 1.6f, false, false);
+            shawl.transform.localRotation = Quaternion.Euler(14f, 0f, 0f);
+            shawl.transform.localScale = new Vector3(1f, 1f, 0.85f);
+            var pallu = Box(bodyRoot.transform, "Pallu", new Vector3(0.02f, 1.42f, -0.08f), new Vector3(0.24f, 0.58f, 0.012f), drape, 2f, false, false);
+            pallu.transform.localRotation = Quaternion.Euler(-8f, 0f, 3f);
 
-            // Long arms that hang past the knees, backward-bent knees.
+            // Very long arms hanging past the knees; thin backward-bent legs.
             for (int side = -1; side <= 1; side += 2)
             {
                 string s = side < 0 ? "L" : "R";
-                Limb(bodyRoot.transform, "UpperArm" + s, new Vector3(side * 0.195f, 1.62f, 0f), new Vector3(side * 0.245f, 1.16f, 0.01f), 0.028f, skin);
-                Limb(bodyRoot.transform, "Forearm" + s, new Vector3(side * 0.245f, 1.16f, 0.01f), new Vector3(side * 0.23f, 0.7f, 0.03f), 0.024f, skin);
-                Ball(bodyRoot.transform, "Hand" + s, new Vector3(side * 0.23f, 0.66f, 0.03f), 0.036f, skin);
-                Limb(bodyRoot.transform, "Thigh" + s, new Vector3(side * 0.085f, 0.98f, 0f), new Vector3(side * 0.1f, 0.52f, -0.07f), 0.045f, skin);
-                Limb(bodyRoot.transform, "Shin" + s, new Vector3(side * 0.1f, 0.52f, -0.07f), new Vector3(side * 0.1f, 0.06f, 0.02f), 0.034f, skin);
-                Box(bodyRoot.transform, "Foot" + s, new Vector3(side * 0.1f, 0.03f, 0.1f), new Vector3(0.085f, 0.05f, 0.22f), skinDeep, 3f, false, false);
-            }
-
-            // Head pivot for the jerky turn.
-            var headRoot = new GameObject("HeadRoot");
-            headRoot.transform.SetParent(bodyRoot.transform, false);
-            headRoot.transform.localPosition = new Vector3(0f, 1.94f, 0f);
-            foreach (string part in new[] { "Skull", "HairCap", "Hair0", "Hair1", "Hair2", "Hair3", "Hair4", "HairSideL", "HairSideR" })
-            {
-                Transform t = bodyRoot.transform.Find(part);
-                if (t != null) t.SetParent(headRoot.transform, true);
+                Limb(bodyRoot.transform, "UpperArm" + s, new Vector3(side * 0.16f, 1.62f, 0.24f), new Vector3(side * 0.235f, 1.08f, 0.22f), 0.03f, skin);
+                Limb(bodyRoot.transform, "Forearm" + s, new Vector3(side * 0.235f, 1.08f, 0.22f), new Vector3(side * 0.215f, 0.52f, 0.16f), 0.024f, skin);
+                Ball(bodyRoot.transform, "Hand" + s, new Vector3(side * 0.215f, 0.47f, 0.16f), 0.036f, skin);
+                Limb(bodyRoot.transform, "Thigh" + s, new Vector3(side * 0.075f, 1.12f, 0f), new Vector3(side * 0.09f, 0.56f, -0.07f), 0.042f, skinDeep);
+                Limb(bodyRoot.transform, "Shin" + s, new Vector3(side * 0.09f, 0.56f, -0.07f), new Vector3(side * 0.09f, 0.06f, 0.02f), 0.03f, skin);
+                Box(bodyRoot.transform, "Foot" + s, new Vector3(side * 0.09f, 0.03f, 0.1f), new Vector3(0.08f, 0.05f, 0.21f), skin, 3f, false, false);
             }
 
             // A faint cold rim light so the torch finds a shape and not a smear.
             var rim = new GameObject("RimLight");
             rim.transform.SetParent(visual.transform, false);
-            rim.transform.localPosition = new Vector3(0f, 1.52f, -0.45f);
+            rim.transform.localPosition = new Vector3(0f, 1.5f, -0.4f);
             var rimLight = rim.AddComponent<Light>();
             rimLight.type = LightType.Point;
-            rimLight.color = new Color(0.52f, 0.65f, 1f);
-            rimLight.intensity = 0.45f;
-            rimLight.range = 1.7f;
+            rimLight.color = new Color(0.48f, 0.6f, 1f);
+            rimLight.intensity = 0.16f;
+            rimLight.range = 1.4f;
             rimLight.shadows = LightShadows.None;
             rimLight.lightmapBakeType = LightmapBakeType.Realtime;
 

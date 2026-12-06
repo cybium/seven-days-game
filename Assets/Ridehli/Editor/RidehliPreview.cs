@@ -16,7 +16,7 @@ namespace Ridehli.EditorTools
     /// </summary>
     public static class RidehliPreview
     {
-        public const string Folder = "Logs/m1/round3";
+        public const string Folder = "Logs/m1/round4";
         const float EyeHeight = 1.62f;
 
         struct Shot

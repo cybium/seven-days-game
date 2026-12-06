@@ -22,8 +22,12 @@ namespace Ridehli
         float stepClock;
         float tilt;
         float tiltTarget;
-        float turnUntil;
-        float nextTurn;
+        float twitch;
+        float holdUntil;
+        float freezeUntil;
+        float nextTwitch;
+        float swayPhase;
+        int lastHeardZone = -2;
         float bob;
 
         void Awake()
@@ -83,9 +87,36 @@ namespace Ridehli
             float baseSpeed = state == EntityState.Chase ? 2.35f : 0.95f;
             agent.speed = baseSpeed * Mathf.Clamp(session.SpeedMultiplier, 0.6f, 1.4f);
 
+            // A new sound freezes it for 0.6 s and snaps its head toward the noise: the tell.
+            int heard = session.Entity.LastHeardZone;
+            if (heard >= 0 && heard != lastHeardZone)
+            {
+                lastHeardZone = heard;
+                holdUntil = Time.time + 0.6f;
+                Vector3 centre = ZoneVolume.Centre(heard, transform.position);
+                Vector3 to = centre - transform.position;
+                to.y = 0f;
+                if (to.sqrMagnitude > 0.01f)
+                    tiltTarget = Mathf.Clamp(Vector3.SignedAngle(transform.forward, to.normalized, Vector3.up), -75f, 75f);
+            }
+            else if (heard < 0)
+            {
+                lastHeardZone = -1;
+            }
+
+            // Occasional freeze-then-twitch while it walks.
+            if (Time.time > nextTwitch)
+            {
+                nextTwitch = Time.time + Random.Range(4f, 9f);
+                freezeUntil = Time.time + Random.Range(0.25f, 0.5f);
+                twitch = Random.Range(-12f, 12f);
+            }
+            bool held = Time.time < holdUntil;
+            bool frozen = Time.time < freezeUntil;
+
             MoveTarget target = session.EntityTarget;
             bool moving = false;
-            if (target.HasTarget)
+            if (target.HasTarget && !held && !frozen)
             {
                 bool zoneOnly = Mathf.Abs(target.X) < 0.0001f && Mathf.Abs(target.Z) < 0.0001f;
                 Vector3 destination = zoneOnly
@@ -119,36 +150,21 @@ namespace Ridehli
                 }
             }
 
-            // Stop-motion head turns: hold, then snap a quarter of the way toward the last sound.
-            int heard = session.Entity.LastHeardZone;
-            if (heard >= 0)
-            {
-                Vector3 centre = ZoneVolume.Centre(heard, transform.position);
-                Vector3 to = centre - transform.position;
-                to.y = 0f;
-                if (to.sqrMagnitude > 0.01f)
-                {
-                    float want = Vector3.SignedAngle(transform.forward, to.normalized, Vector3.up);
-                    tiltTarget = Mathf.Clamp(want, -70f, 70f);
-                }
-            }
-            else
-            {
-                tiltTarget = 0f;
-            }
-            if (Time.time >= nextTurn)
-            {
-                nextTurn = Time.time + Random.Range(0.45f, 1.05f);
-                turnUntil = Time.time + Random.Range(0.07f, 0.16f);
-            }
-            if (Time.time < turnUntil) tilt = Mathf.MoveTowardsAngle(tilt, tiltTarget, 420f * Time.deltaTime);
-            else tilt += Mathf.Sin(Time.time * 1.7f) * 0.015f;
+            // Head: a fast snap on a new sound or twitch, a slow creep otherwise.
+            float rate = (held || frozen) ? 700f : 24f;
+            tilt = Mathf.MoveTowardsAngle(tilt, tiltTarget + (frozen ? twitch : 0f), rate * Time.deltaTime);
             if (head != null)
-                head.localRotation = Quaternion.Euler(6f, tilt, 11f);
+                head.localRotation = Quaternion.Euler(24f, tilt, 6f + (frozen ? Mathf.Sin(Time.time * 40f) * 4f : 0f));
 
-            bob += Time.deltaTime * (moving ? (state == EntityState.Chase ? 7f : 3.4f) : 1.2f);
+            // Slow sway while walking, a faint idle drift when still.
+            swayPhase += Time.deltaTime * (moving ? 1.5f : 0.55f);
+            float sway = Mathf.Sin(swayPhase) * (moving ? 2.6f : 0.7f);
             if (visualRoot != null)
-                visualRoot.localPosition = new Vector3(0f, Mathf.Abs(Mathf.Sin(bob)) * 0.035f, 0f);
+            {
+                visualRoot.localRotation = Quaternion.Euler(0f, 0f, sway);
+                visualRoot.localPosition = new Vector3(Mathf.Sin(swayPhase * 0.5f) * 0.008f,
+                    Mathf.Abs(Mathf.Sin(swayPhase)) * 0.02f, 0f);
+            }
         }
     }
 }

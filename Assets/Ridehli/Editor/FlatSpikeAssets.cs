@@ -267,7 +267,7 @@ namespace Ridehli.EditorTools
             lib.Paper = Lit("Paper", null, new Color(0.72f, 0.70f, 0.62f), 0.05f, 0f);
             lib.Curtain = Lit("Curtain", fabric, new Color(0.32f, 0.20f, 0.18f), 0.06f, 0f);
             lib.Concrete = Lit("Concrete", wall, new Color(0.42f, 0.42f, 0.40f), 0.10f, 0f);
-            lib.EmissiveWarm = Emissive("TubeWarm", new Color(1.0f, 0.78f, 0.52f) * 3.2f);
+            lib.EmissiveWarm = Emissive("TubeWarm", new Color(1.0f, 0.86f, 0.74f) * 2.4f);
             lib.EmissiveCool = Emissive("TubeOn", new Color(1.0f, 0.97f, 0.90f) * 5.0f);
             lib.EmissiveGreen = Emissive("LedGreen", new Color(0.18f, 1.6f, 0.42f));
             return lib;

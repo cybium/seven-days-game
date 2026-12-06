@@ -28,7 +28,11 @@ namespace Ridehli
         Text answerTitle, endTitle, endDetail;
         readonly List<Text> answerTexts = new List<Text>(4);
         readonly List<Button> answerButtons = new List<Button>(4);
-        Text crtTitle, crtBody;
+        Text crtTitle, crtBody, crtHint;
+        Text tipText, tipButtonLabel;
+        GameObject tipPanel;
+        int tipIndex;
+        bool tipsPending;
         Image heartbeat, hiddenFrame, torchImage, sneakImage, interactImage;
         Text torchLabel, sneakLabel, interactLabel;
         RectTransform stickRoot, stickKnob;
@@ -77,6 +81,7 @@ namespace Ridehli
             BuildMenu();
             BuildAnswer();
             BuildCrt();
+            BuildTips();
             BuildCaught();
             BuildEnd();
             ShowMenu();
@@ -201,15 +206,49 @@ namespace Ridehli
 
         void BuildCrt()
         {
-            crtPanel = Panel("Crt", canvasRect, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(1980f, 520f), new Color(0.02f, 0.05f, 0.035f, 0.92f));
+            crtPanel = Panel("Crt", canvasRect, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(2000f, 700f), new Color(0.012f, 0.035f, 0.026f, 0.95f));
             var border = crtPanel.AddComponent<Outline>();
             border.effectColor = new Color(0.35f, 0.9f, 0.45f, 0.35f);
             border.effectDistance = new Vector2(3f, 3f);
-            crtTitle = AddText(crtPanel.transform, "CrtTitle", TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -24f),
-                new Vector2(1860f, 60f), 30, new Color(0.5f, 0.95f, 0.6f));
-            crtBody = AddText(crtPanel.transform, "CrtBody", TextAnchor.UpperLeft, new Vector2(0.5f, 1f), new Vector2(0f, -96f),
-                new Vector2(1840f, 400f), 32, new Color(0.62f, 1f, 0.7f));
+            var crtRect = crtPanel.GetComponent<RectTransform>();
+            crtTitle = AddText(crtPanel.transform, "CrtTitle", TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -30f),
+                new Vector2(1860f, 64f), 36, new Color(0.55f, 0.98f, 0.66f));
+            // Full-width, left-aligned body with margins: Hinglish first, English beneath it.
+            crtBody = AddText(crtPanel.transform, "CrtBody", TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(58f, -112f),
+                new Vector2(1880f, 380f), 38, new Color(0.72f, 0.96f, 0.78f));
             crtBody.horizontalOverflow = HorizontalWrapMode.Wrap;
+            crtBody.verticalOverflow = VerticalWrapMode.Overflow;
+            crtBody.lineSpacing = 1.05f;
+
+            var hintGo = Panel("CrtHint", crtRect, new Vector2(0f, 0f), new Vector2(1f, 0f), Vector2.zero, new Color(0.035f, 0.10f, 0.07f, 0.95f));
+            var hintRect = hintGo.GetComponent<RectTransform>();
+            hintRect.offsetMin = new Vector2(48f, 30f);
+            hintRect.offsetMax = new Vector2(-48f, 186f);
+            crtHint = AddText(hintGo.transform, "CrtHintText", TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(28f, -18f),
+                new Vector2(1800f, 130f), 30, new Color(0.62f, 0.88f, 0.7f));
+            crtHint.horizontalOverflow = HorizontalWrapMode.Wrap;
+        }
+
+        /// <summary>CRT body: Hinglish at full size, English dimmer and smaller beneath.</summary>
+        public string CrtBodyText(Paheli riddle)
+        {
+            string hi = riddle.TextHinglish ?? "";
+            string en = riddle.TextEnglish ?? "";
+            string first = EnglishPrimary ? en : hi;
+            string second = EnglishPrimary ? hi : en;
+            string result = "<size=44><color=#e8f2dd>" + first + "</color></size>";
+            if (!string.IsNullOrEmpty(second))
+                result += "\n\n<size=32><color=#9db8a6>" + second + "</color></size>";
+            return result;
+        }
+
+        /// <summary>Evidence hint box under the riddle.</summary>
+        public string CrtHintText(Paheli riddle)
+        {
+            string hi = riddle.EvidenceHintHinglish ?? "";
+            string en = riddle.EvidenceHintEnglish ?? "";
+            return "<size=34><color=#d6e7c9>" + (EnglishPrimary ? en : hi) + "</color></size>\n" +
+                   "<size=26><color=#8fa897>" + (EnglishPrimary ? hi : en) + "</color></size>";
         }
 
         void BuildCaught()
@@ -238,6 +277,7 @@ namespace Ridehli
 
         public void ShowMenu()
         {
+            HideTips();
             menuPanel.SetActive(true);
             gamePanel.SetActive(false);
             answerPanel.SetActive(false);
@@ -255,7 +295,7 @@ namespace Ridehli
             endPanel.SetActive(false);
         }
 
-        public void ShowCrt(bool visible, string title, string body)
+        public void ShowCrt(bool visible, string title, string body, string hint = "")
         {
             if (crtPanel == null) return;
             crtPanel.SetActive(visible);
@@ -263,7 +303,79 @@ namespace Ridehli
             {
                 crtTitle.text = title;
                 crtBody.text = body;
+                if (crtHint != null) crtHint.text = hint ?? "";
+                if (tipPanel != null && tipPanel.activeSelf) tipPanel.SetActive(false);
             }
+            else if (tipsPending && tipPanel != null && gamePanel != null && gamePanel.activeSelf)
+            {
+                tipPanel.SetActive(true);
+            }
+        }
+
+        // ---------------------------------------------------------------- first-night tips
+
+        static readonly string[][] Tips =
+        {
+            new[] { "Woh dekh nahi sakta. Woh sunta hai.", "It cannot see. It hears." },
+            new[] { "Dheere chalo, bhaago mat. Daudne ki awaaz use bulati hai.", "Sneak to stay quiet; running is loud." },
+            new[] { "Chalne wala pankha awaaz dabata hai. Cooker ki seeti use rasoi tak kheenchti hai.",
+                    "A running fan hides your steps; the cooker whistle draws it to the kitchen." },
+            new[] { "Almari, palang ke neeche ya parde ke peeche chhupo. Woh har jagah nahi dekhta.",
+                    "Hide in the almirah, under a bed or behind a curtain; it checks only a few spots." }
+        };
+
+        void BuildTips()
+        {
+            tipPanel = Panel("Tips", canvasRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(1500f, 250f),
+                new Color(0.045f, 0.075f, 0.065f, 0.95f));
+            var rect = tipPanel.GetComponent<RectTransform>();
+            rect.pivot = new Vector2(0.5f, 1f);
+            rect.anchoredPosition = new Vector2(0f, -210f);
+            var outline = tipPanel.AddComponent<Outline>();
+            outline.effectColor = new Color(0.8f, 0.68f, 0.35f, 0.5f);
+            outline.effectDistance = new Vector2(2f, 2f);
+            tipText = AddText(tipPanel.transform, "TipText", TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(40f, -28f),
+                new Vector2(1420f, 160f), 32, new Color(0.95f, 0.92f, 0.84f));
+            tipText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            tipText.verticalOverflow = VerticalWrapMode.Overflow;
+            AddButton(tipPanel.transform, "TipNext", TextAnchor.MiddleCenter, new Vector2(1f, 0f), new Vector2(-190f, 52f),
+                new Vector2(320f, 76f), new Color(0.9f, 0.68f, 0.3f, 0.95f), "Aage / Next", 26,
+                () => NextTip(), out tipButtonLabel);
+            tipPanel.SetActive(false);
+        }
+
+        public void ShowTips()
+        {
+            if (tipPanel == null) return;
+            tipIndex = 0;
+            tipsPending = true;
+            RefreshTip();
+            tipPanel.SetActive(true);
+        }
+
+        public void HideTips()
+        {
+            tipsPending = false;
+            if (tipPanel != null) tipPanel.SetActive(false);
+        }
+
+        public bool TipsVisible { get { return tipPanel != null && tipPanel.activeSelf; } }
+        bool TipVisible { get { return tipPanel != null && tipPanel.activeSelf; } }
+
+        public void NextTip()
+        {
+            tipIndex++;
+            if (tipIndex >= Tips.Length) { HideTips(); return; }
+            RefreshTip();
+        }
+
+        void RefreshTip()
+        {
+            if (tipPanel == null || tipText == null) return;
+            string[] tip = Tips[Mathf.Clamp(tipIndex, 0, Tips.Length - 1)];
+            tipText.text = "<size=36><color=#f2e6c6>" + (EnglishPrimary ? tip[1] : tip[0]) + "</color></size>\n" +
+                           "<size=28><color=#b9c6b4>" + (EnglishPrimary ? tip[0] : tip[1]) + "</color></size>";
+            tipButtonLabel.text = tipIndex >= Tips.Length - 1 ? "Samajh gaya / Got it" : "Aage / Next";
         }
 
         public void ShowAnswer(Paheli riddle, bool englishPrimary)
@@ -290,6 +402,7 @@ namespace Ridehli
 
         public void ShowEnd(bool won, string detail)
         {
+            HideTips();
             endPanel.SetActive(true);
             gamePanel.SetActive(false);
             caughtPanel.SetActive(false);
@@ -306,6 +419,7 @@ namespace Ridehli
             EnglishPrimary = !EnglishPrimary;
             if (game != null) game.LanguageChanged();
             if (toastLabel != null) toastLabel.text = "";
+            if (TipVisible) RefreshTip();
         }
 
         // ---------------------------------------------------------------- live labels
@@ -337,7 +451,7 @@ namespace Ridehli
             if (heartbeat == null) return;
             float beat = Mathf.Abs(Mathf.Sin(Time.time * 1.9f));
             var color = heartbeat.color;
-            color.a = Mathf.Clamp01(intensity) * (0.16f + 0.22f * beat);
+            color.a = Mathf.Clamp01(intensity) * (0.05f + 0.05f * beat);
             heartbeat.color = color;
         }
 
