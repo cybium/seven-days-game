@@ -23,3 +23,32 @@ No attribution is required; URLs are recorded for the audit trail.
 Everything else in the spike is generated: box/cylinder meshes, materials, the scene, the lightmaps,
 the volume profile and the UI sprite (procedural circle texture at runtime). Fonts come from Unity's
 built-in `LegacyRuntime.ttf` resource.
+
+## Prop kit (2026-12-06)
+
+`Assets/Ridehli/Art/Props/*.fbx` (34 household props, 29,430 tris) were generated in this project by a
+Blender 5.3 script (`AssetStaging/Props/src/build_all.py`), so they are project-owned: no third-party
+models, textures or scanned data. Materials are assembled from the six CC0 ambientCG textures above
+(see `RidehliPropMaterials.cs`); UV0 and a packed lightmap UV1 are authored by the generator. Blender
+itself is GPL software but its output is not covered by the GPL.
+
+## Audio (2026-12-06)
+
+`Assets/Ridehli/Resources/Audio/**` (46 mono OGG Vorbis files) comes from `AssetStaging/Audio`, whose
+per-file sources, edits and licences are recorded in `AssetStaging/Audio/SOURCES.md`. Summary: 42 files
+are **CC0 1.0** freesound recordings (fetched from freesound.org previews, downmixed to mono, band
+limited and trimmed); 4 are project-generated (`inverter_beep_on_battery`, `powercut_starter_ping`,
+`entity_drone_loop`, `entity_sting`, `entity_wet_creak` - all synthesised in this repo). They are
+imported mono Vorbis q0.7, compressed in memory for one-shots and short loops, streaming for the long
+ambience beds. No attribution is legally required for CC0; the per-file credits are kept for a future
+credits screen.
+
+Recordings used in the build (abbreviated; full table in SOURCES.md): SpliceSound footstep sets
+(freesound 170501 / 260120 / 197404), kyles ceiling fan (455671) and motor pump (637715),
+wlabarron whistle (507937), Jibanshil pressure cooker (536520), craigsmith steam (438641),
+chungus43A mains hum (733736), bassmosphere relay (384701), Qvantor fluorescent flicker (881763),
+Nox_Sound light buzz (553075), MrFossy crickets (521843), IENBA dogs (820267), SoundEnsemble Delhi
+night atmo (509932), Artem_Zaitsev neighbour TV (761486), MoltenMustafa breath (327765), loudernoises
+heartbeat (332819), perspektywa wardrobe (844103), Brighella door creak (196151), handygaber light
+switch (499771), qubodup pot (859338), BenjaminNelan torch click (410360), AlecCorday metal cup
+(181115), EntoClash steel clatter (569286).

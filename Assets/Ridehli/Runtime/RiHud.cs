@@ -25,7 +25,7 @@ namespace Ridehli
 
         GameObject menuPanel, gamePanel, answerPanel, crtPanel, caughtPanel, endPanel;
         Text phaseLabel, timerLabel, promptLabel, carriedLabel, subtitleLabel, toastLabel;
-        Text answerTitle, answerTimerLabel, endTitle, endDetail;
+        Text answerTitle, endTitle, endDetail;
         readonly List<Text> answerTexts = new List<Text>(4);
         readonly List<Button> answerButtons = new List<Button>(4);
         Text crtTitle, crtBody;
@@ -166,7 +166,15 @@ namespace Ridehli
             AddButton(menuPanel.transform, "Lang", TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -200f),
                 new Vector2(640f, 120f), new Color(0.18f, 0.2f, 0.22f, 0.95f), "<size=34>Bhasha</size>\n<size=24>Language</size>", 26,
                 () => ToggleLanguage(), out _);
-            AddButton(menuPanel.transform, "Quit", TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -360f),
+
+            // Brightness lives in PlayerPrefs and only moves post exposure, so it cannot break the
+            // baked look: 0 is the authored darkness, 1 is a lifted phone-screen pass.
+            AddText(menuPanel.transform, "BrightnessLabel", TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -272f),
+                new Vector2(900f, 56f), 30, new Color(0.86f, 0.86f, 0.82f), "Chamak / Brightness");
+            AddSlider(menuPanel.transform, "Brightness", new Vector2(0.5f, 0.5f), new Vector2(0f, -340f), new Vector2(680f, 84f),
+                game != null ? game.Brightness : 0.45f, value => { if (game != null) game.SetBrightness(value); });
+
+            AddButton(menuPanel.transform, "Quit", TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -452f),
                 new Vector2(640f, 120f), new Color(0.16f, 0.17f, 0.18f, 0.95f), "<size=32>Band karo</size>\n<size=22>Quit</size>", 24,
                 () => game.QuitPressed(), out _);
         }
@@ -176,8 +184,6 @@ namespace Ridehli
             answerPanel = Panel("Answer", canvasRect, Vector2.zero, Vector2.one, Vector2.zero, new Color(0.01f, 0.015f, 0.02f, 0.88f));
             answerTitle = AddText(answerPanel.transform, "AnswerTitle", TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -150f),
                 new Vector2(1800f, 260f), 34, new Color(0.9f, 0.88f, 0.82f));
-            answerTimerLabel = AddText(answerPanel.transform, "AnswerTimer", TextAnchor.MiddleCenter, new Vector2(1f, 1f), new Vector2(-180f, -76f),
-                new Vector2(300f, 56f), 40, new Color(0.95f, 0.7f, 0.35f));
 
             Vector2 buttonSize2 = new Vector2(900f, 150f);
             for (int i = 0; i < 4; i++)
@@ -324,11 +330,6 @@ namespace Ridehli
         public void SetSubtitle(string hinglish, string english)
         {
             if (subtitleLabel != null) subtitleLabel.text = Pair(hinglish, english, 34, 26);
-        }
-
-        public void SetAnswerTimer(float seconds)
-        {
-            if (answerTimerLabel != null) answerTimerLabel.text = Mathf.CeilToInt(Mathf.Max(0f, seconds)).ToString() + "s";
         }
 
         public void SetHeartbeat(float intensity)
@@ -491,6 +492,69 @@ namespace Ridehli
             textLabel = AddText(go.transform, name + "Label", TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), Vector2.zero,
                 new Vector2(size.x * 0.94f, size.y * 0.94f), fontSize, Color.white, label);
             return image;
+        }
+
+        Slider AddSlider(Transform parent, string name, Vector2 anchor, Vector2 position, Vector2 size,
+            float value, UnityAction<float> onChanged)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(Slider));
+            go.transform.SetParent(parent, false);
+            var rect = go.GetComponent<RectTransform>();
+            rect.anchorMin = anchor;
+            rect.anchorMax = anchor;
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.sizeDelta = size;
+            rect.anchoredPosition = position;
+
+            var background = new GameObject("Background", typeof(RectTransform), typeof(Image));
+            background.transform.SetParent(go.transform, false);
+            var backgroundRect = background.GetComponent<RectTransform>();
+            backgroundRect.anchorMin = new Vector2(0f, 0.3f);
+            backgroundRect.anchorMax = new Vector2(1f, 0.7f);
+            backgroundRect.offsetMin = Vector2.zero;
+            backgroundRect.offsetMax = Vector2.zero;
+            var backgroundImage = background.GetComponent<Image>();
+            backgroundImage.color = new Color(0.09f, 0.10f, 0.11f, 0.96f);
+
+            var fillArea = new GameObject("Fill Area", typeof(RectTransform));
+            fillArea.transform.SetParent(go.transform, false);
+            var fillAreaRect = fillArea.GetComponent<RectTransform>();
+            fillAreaRect.anchorMin = new Vector2(0f, 0.3f);
+            fillAreaRect.anchorMax = new Vector2(1f, 0.7f);
+            fillAreaRect.offsetMin = new Vector2(14f, 0f);
+            fillAreaRect.offsetMax = new Vector2(-14f, 0f);
+            var fill = new GameObject("Fill", typeof(RectTransform), typeof(Image));
+            fill.transform.SetParent(fillArea.transform, false);
+            var fillRect = fill.GetComponent<RectTransform>();
+            var fillImage = fill.GetComponent<Image>();
+            fillImage.color = new Color(0.92f, 0.72f, 0.34f, 0.95f);
+            fillImage.raycastTarget = false;
+
+            var handleArea = new GameObject("Handle Slide Area", typeof(RectTransform));
+            handleArea.transform.SetParent(go.transform, false);
+            var handleAreaRect = handleArea.GetComponent<RectTransform>();
+            handleAreaRect.anchorMin = Vector2.zero;
+            handleAreaRect.anchorMax = Vector2.one;
+            handleAreaRect.offsetMin = Vector2.zero;
+            handleAreaRect.offsetMax = Vector2.zero;
+            var handle = new GameObject("Handle", typeof(RectTransform), typeof(Image));
+            handle.transform.SetParent(handleArea.transform, false);
+            var handleRect = handle.GetComponent<RectTransform>();
+            handleRect.sizeDelta = new Vector2(58f, 58f);
+            var handleImage = handle.GetComponent<Image>();
+            handleImage.sprite = circleSprite;
+            handleImage.color = new Color(0.94f, 0.90f, 0.80f, 1f);
+
+            var slider = go.GetComponent<Slider>();
+            slider.fillRect = fillRect;
+            slider.handleRect = handleRect;
+            slider.targetGraphic = handleImage;
+            slider.direction = Slider.Direction.LeftToRight;
+            slider.minValue = 0f;
+            slider.maxValue = 1f;
+            slider.value = Mathf.Clamp01(value);
+            if (onChanged != null) slider.onValueChanged.AddListener(onChanged);
+            return slider;
         }
 
         static Image AddFullScreenImage(string name, Transform parent, Sprite sprite, Color color)

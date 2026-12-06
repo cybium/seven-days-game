@@ -1,0 +1,544 @@
+[
+ {
+  "file": "Appliances/fan_hum_loop.ogg",
+  "what": "Ceiling fan hum with slight blade wobble (seamless loop)",
+  "sources": [
+   "455671"
+  ],
+  "edits": "6.0-14.6s; 45Hz-9kHz band; 8.0s seamless crossfade loop; periodic amplitude wobble (0.625Hz +-0.5dB, 1.875Hz +-0.2dB) locked to loop length",
+  "generated": false,
+  "dur": 8.0,
+  "sr": 44100,
+  "bytes": 55770
+ },
+ {
+  "file": "Appliances/fan_spin_down.ogg",
+  "what": "Ceiling fan spinning down to a stop after a power cut",
+  "sources": [
+   "455671"
+  ],
+  "edits": "variable-rate read-through (1.0x -> 0.13x exponential) + matching amplitude decay, 4.4s, 40Hz-8kHz",
+  "generated": false,
+  "dur": 4.4,
+  "sr": 44100,
+  "bytes": 27413
+ },
+ {
+  "file": "Appliances/cooker_whistle_1.ogg",
+  "what": "Pressure cooker whistle, variant 1 (rising whistle, ~3.05kHz)",
+  "sources": [
+   "507937"
+  ],
+  "edits": "22.6-25.4s slice; trimmed; 500Hz-12kHz; 4ms in / 250ms out",
+  "generated": false,
+  "dur": 2.8,
+  "sr": 44100,
+  "bytes": 27557
+ },
+ {
+  "file": "Appliances/cooker_whistle_2.ogg",
+  "what": "Pressure cooker whistle, variant 2 (peak whistle, ~3.15kHz -> 2.9kHz)",
+  "sources": [
+   "507937"
+  ],
+  "edits": "26.6-31.4s slice; trimmed; 500Hz-12kHz; 4ms in / 250ms out",
+  "generated": false,
+  "dur": 4.8,
+  "sr": 44100,
+  "bytes": 44227
+ },
+ {
+  "file": "Appliances/cooker_whistle_3.ogg",
+  "what": "Pressure cooker whistle, variant 3 (falling whistle as the weight lifts, 2.9kHz -> 2.2kHz)",
+  "sources": [
+   "507937"
+  ],
+  "edits": "30.4-34.6s slice; trimmed; 500Hz-12kHz; 4ms in / 250ms out",
+  "generated": false,
+  "dur": 4.2,
+  "sr": 44100,
+  "bytes": 38182
+ },
+ {
+  "file": "Appliances/cooker_venting.ogg",
+  "what": "Harsh steam shriek + venting as the cooker weight lifts",
+  "sources": [
+   "536520"
+  ],
+  "edits": "1.30-3.25s slice; trimmed; 400Hz-13kHz",
+  "generated": false,
+  "dur": 1.62,
+  "sr": 44100,
+  "bytes": 18395
+ },
+ {
+  "file": "Appliances/steam_hiss.ogg",
+  "what": "Steam hiss (one-shot; tail-crossfades into a loop)",
+  "sources": [
+   "438641"
+  ],
+  "edits": "3.0-8.8s; trimmed; 500Hz-14kHz",
+  "generated": false,
+  "dur": 5.22,
+  "sr": 44100,
+  "bytes": 48753
+ },
+ {
+  "file": "Appliances/inverter_beep_on_battery.ogg",
+  "what": "Inverter/UPS changeover beep pattern (3 quick beeps, pause, 2 beeps)",
+  "sources": [],
+  "edits": "fully generated: 1.95-2.05kHz band-passed square/sine mix, 170ms beeps",
+  "generated": true,
+  "dur": 3.0,
+  "sr": 44100,
+  "bytes": 12271
+ },
+ {
+  "file": "Appliances/inverter_hum_loop.ogg",
+  "what": "Soft electrical hum of an inverter running on battery (loop)",
+  "sources": [
+   "733736"
+  ],
+  "edits": "0.2-5.4s; 35Hz-3.5kHz; 4.8s seamless crossfade loop",
+  "generated": false,
+  "dur": 4.8,
+  "sr": 44100,
+  "bytes": 23872
+ },
+ {
+  "file": "Power/powercut_relay_click.ogg",
+  "what": "Relay click + thunk as the mains fails",
+  "sources": [
+   "384701"
+  ],
+  "edits": "trimmed; 2ms in / 120ms out",
+  "generated": false,
+  "dur": 0.55,
+  "sr": 44100,
+  "bytes": 8454
+ },
+ {
+  "file": "Power/powercut_tube_flicker.ogg",
+  "what": "Tube light stuttering back on (flicker + buzz)",
+  "sources": [
+   "881763"
+  ],
+  "edits": "trimmed",
+  "generated": false,
+  "dur": 3.19,
+  "sr": 44100,
+  "bytes": 31777
+ },
+ {
+  "file": "Power/powercut_tube_buzz_loop.ogg",
+  "what": "Fluorescent/tube light buzz bed (loop)",
+  "sources": [
+   "553075"
+  ],
+  "edits": "4.0s seamless crossfade loop; 60Hz-9kHz",
+  "generated": false,
+  "dur": 4.0,
+  "sr": 44100,
+  "bytes": 30214
+ },
+ {
+  "file": "Power/powercut_starter_ping.ogg",
+  "what": "Tube light starter / choke ping-tick",
+  "sources": [],
+  "edits": "fully generated: damped partials 2750/4130/1210Hz + noise click + 100Hz thump",
+  "generated": true,
+  "dur": 0.55,
+  "sr": 44100,
+  "bytes": 5299
+ },
+ {
+  "file": "Appliances/water_pump_loop.ogg",
+  "what": "Water pump / motor running (loop)",
+  "sources": [
+   "637715"
+  ],
+  "edits": "3.0-9.6s; 40Hz-7kHz; 6.0s seamless crossfade loop",
+  "generated": false,
+  "dur": 6.0,
+  "sr": 44100,
+  "bytes": 52742
+ },
+ {
+  "file": "Footsteps/footstep_sneak_1.ogg",
+  "what": "Barefoot sneaking step on tile, variant 1",
+  "sources": [
+   "197404"
+  ],
+  "edits": "onset-centred slice; 90Hz-3.8kHz (duller than walking); tail cut to 200ms; mastered 2dB under the walk set (and for the engine: this is the quiet set)",
+  "generated": false,
+  "dur": 0.2,
+  "sr": 44100,
+  "bytes": 4915
+ },
+ {
+  "file": "Footsteps/footstep_sneak_2.ogg",
+  "what": "Barefoot sneaking step on tile, variant 2",
+  "sources": [
+   "197404"
+  ],
+  "edits": "onset-centred slice; 90Hz-3.8kHz (duller than walking); tail cut to 200ms; mastered 2dB under the walk set (and for the engine: this is the quiet set)",
+  "generated": false,
+  "dur": 0.2,
+  "sr": 44100,
+  "bytes": 4635
+ },
+ {
+  "file": "Footsteps/footstep_sneak_3.ogg",
+  "what": "Barefoot sneaking step on tile, variant 3",
+  "sources": [
+   "197404"
+  ],
+  "edits": "onset-centred slice; 90Hz-3.8kHz (duller than walking); tail cut to 200ms; mastered 2dB under the walk set (and for the engine: this is the quiet set)",
+  "generated": false,
+  "dur": 0.2,
+  "sr": 44100,
+  "bytes": 4652
+ },
+ {
+  "file": "Footsteps/footstep_sneak_4.ogg",
+  "what": "Barefoot sneaking step on tile, variant 4",
+  "sources": [
+   "197404"
+  ],
+  "edits": "onset-centred slice; 90Hz-3.8kHz (duller than walking); tail cut to 200ms; mastered 2dB under the walk set (and for the engine: this is the quiet set)",
+  "generated": false,
+  "dur": 0.2,
+  "sr": 44100,
+  "bytes": 4647
+ },
+ {
+  "file": "Footsteps/footstep_sneak_5.ogg",
+  "what": "Barefoot sneaking step on tile, variant 5",
+  "sources": [
+   "197404"
+  ],
+  "edits": "onset-centred slice; 90Hz-3.8kHz (duller than walking); tail cut to 200ms; mastered 2dB under the walk set (and for the engine: this is the quiet set)",
+  "generated": false,
+  "dur": 0.2,
+  "sr": 44100,
+  "bytes": 4645
+ },
+ {
+  "file": "Footsteps/footstep_walk_1.ogg",
+  "what": "Chappal/slipper walking step on tile, variant 1",
+  "sources": [
+   "260120"
+  ],
+  "edits": "onset-sliced 0.31s; 70Hz-8kHz; 2ms in / 50ms out",
+  "generated": false,
+  "dur": 0.31,
+  "sr": 44100,
+  "bytes": 5845
+ },
+ {
+  "file": "Footsteps/footstep_walk_2.ogg",
+  "what": "Chappal/slipper walking step on tile, variant 2",
+  "sources": [
+   "260120"
+  ],
+  "edits": "onset-sliced 0.31s; 70Hz-8kHz; 2ms in / 50ms out",
+  "generated": false,
+  "dur": 0.31,
+  "sr": 44100,
+  "bytes": 6170
+ },
+ {
+  "file": "Footsteps/footstep_walk_3.ogg",
+  "what": "Chappal/slipper walking step on tile, variant 3",
+  "sources": [
+   "260120"
+  ],
+  "edits": "onset-sliced 0.31s; 70Hz-8kHz; 2ms in / 50ms out",
+  "generated": false,
+  "dur": 0.31,
+  "sr": 44100,
+  "bytes": 6071
+ },
+ {
+  "file": "Footsteps/footstep_walk_4.ogg",
+  "what": "Chappal/slipper walking step on tile, variant 4",
+  "sources": [
+   "260120"
+  ],
+  "edits": "onset-sliced 0.31s; 70Hz-8kHz; 2ms in / 50ms out",
+  "generated": false,
+  "dur": 0.31,
+  "sr": 44100,
+  "bytes": 5882
+ },
+ {
+  "file": "Footsteps/footstep_walk_5.ogg",
+  "what": "Chappal/slipper walking step on tile, variant 5",
+  "sources": [
+   "260120"
+  ],
+  "edits": "onset-sliced 0.31s; 70Hz-8kHz; 2ms in / 50ms out",
+  "generated": false,
+  "dur": 0.31,
+  "sr": 44100,
+  "bytes": 6189
+ },
+ {
+  "file": "Footsteps/footstep_run_1.ogg",
+  "what": "Fast running step on tile, variant 1",
+  "sources": [
+   "170501"
+  ],
+  "edits": "onset-sliced 0.245s; 65Hz-9kHz; 2ms in / 50ms out",
+  "generated": false,
+  "dur": 0.25,
+  "sr": 44100,
+  "bytes": 5598
+ },
+ {
+  "file": "Footsteps/footstep_run_2.ogg",
+  "what": "Fast running step on tile, variant 2",
+  "sources": [
+   "170501"
+  ],
+  "edits": "onset-sliced 0.245s; 65Hz-9kHz; 2ms in / 50ms out",
+  "generated": false,
+  "dur": 0.25,
+  "sr": 44100,
+  "bytes": 5542
+ },
+ {
+  "file": "Footsteps/footstep_run_3.ogg",
+  "what": "Fast running step on tile, variant 3",
+  "sources": [
+   "170501"
+  ],
+  "edits": "onset-sliced 0.245s; 65Hz-9kHz; 2ms in / 50ms out",
+  "generated": false,
+  "dur": 0.24,
+  "sr": 44100,
+  "bytes": 5412
+ },
+ {
+  "file": "Footsteps/footstep_run_4.ogg",
+  "what": "Fast running step on tile, variant 4",
+  "sources": [
+   "170501"
+  ],
+  "edits": "onset-sliced 0.245s; 65Hz-9kHz; 2ms in / 50ms out",
+  "generated": false,
+  "dur": 0.25,
+  "sr": 44100,
+  "bytes": 5467
+ },
+ {
+  "file": "Footsteps/footstep_run_5.ogg",
+  "what": "Fast running step on tile, variant 5",
+  "sources": [
+   "170501"
+  ],
+  "edits": "onset-sliced 0.245s; 65Hz-9kHz; 2ms in / 50ms out",
+  "generated": false,
+  "dur": 0.25,
+  "sr": 44100,
+  "bytes": 5456
+ },
+ {
+  "file": "Footsteps/footstep_run_6.ogg",
+  "what": "Fast running step on tile, variant 6",
+  "sources": [
+   "170501"
+  ],
+  "edits": "onset-sliced 0.245s; 65Hz-9kHz; 2ms in / 50ms out",
+  "generated": false,
+  "dur": 0.25,
+  "sr": 44100,
+  "bytes": 5467
+ },
+ {
+  "file": "Ambience/amb_traffic_night_loop.ogg",
+  "what": "Distant night traffic + horns of an Indian city (loop)",
+  "sources": [
+   "509932"
+  ],
+  "edits": "14.0-30.4s; 40Hz-9.5kHz; 16.0s seamless crossfade loop",
+  "generated": false,
+  "dur": 16.0,
+  "sr": 44100,
+  "bytes": 112322
+ },
+ {
+  "file": "Ambience/amb_dogs_distant_loop.ogg",
+  "what": "Neighbourhood dogs barking far away at night (loop)",
+  "sources": [
+   "820267"
+  ],
+  "edits": "2.3-15.2s; 12.5s seamless crossfade loop",
+  "generated": false,
+  "dur": 12.5,
+  "sr": 44100,
+  "bytes": 54040
+ },
+ {
+  "file": "Ambience/amb_crickets_loop.ogg",
+  "what": "Crickets at night (loop)",
+  "sources": [
+   "521843"
+  ],
+  "edits": "0.2-9.7s; 300Hz-14kHz; 9.0s seamless crossfade loop",
+  "generated": false,
+  "dur": 9.0,
+  "sr": 44100,
+  "bytes": 79817
+ },
+ {
+  "file": "Ambience/neighbour_tv_through_wall_loop.ogg",
+  "what": "Neighbour's TV muffled through a wall: indistinct speech/music + bass (loop)",
+  "sources": [
+   "761486"
+  ],
+  "edits": "9.0-22.0s; heavy 95Hz-650Hz wall low-pass; 12.0s seamless crossfade loop. Speech is unintelligible at this bandwidth",
+  "generated": false,
+  "dur": 12.0,
+  "sr": 44100,
+  "bytes": 28737
+ },
+ {
+  "file": "Entity/entity_breath.ogg",
+  "what": "Slow heavy breathing of the entity (one breath)",
+  "sources": [
+   "327765"
+  ],
+  "edits": "6.0-10.6s; 60Hz-6kHz; slowed to 0.85x (pitch and time) for a heavier, unnatural breath",
+  "generated": false,
+  "dur": 5.41,
+  "sr": 44100,
+  "bytes": 29659
+ },
+ {
+  "file": "Entity/entity_wet_creak.ogg",
+  "what": "Wet click + soft creak (entity movement / stinger layer)",
+  "sources": [],
+  "edits": "fully generated: 3 resonant noise clicks + falling 180-90Hz squelch + 150-95Hz 7.3Hz-modulated creak",
+  "generated": true,
+  "dur": 1.6,
+  "sr": 44100,
+  "bytes": 8158
+ },
+ {
+  "file": "Entity/entity_drone_loop.ogg",
+  "what": "Low dread drone (seamless loop)",
+  "sources": [],
+  "edits": "fully generated: 38.9/39.6/58.3/77.8/116.6Hz sines with beating, brown-noise bed 120Hz-1.4kHz, 0.2Hz swell, faint 1244Hz shimmer; loop-safe modulation",
+  "generated": true,
+  "dur": 10.0,
+  "sr": 44100,
+  "bytes": 29496
+ },
+ {
+  "file": "Entity/entity_sting.ogg",
+  "what": "Sudden catch stinger (entity sees you / grabs you)",
+  "sources": [],
+  "edits": "fully generated: 9 detuned saw cluster 70-134Hz with upward bend, 0.9-11kHz noise burst, 55Hz sub thump, exponential tail",
+  "generated": true,
+  "dur": 3.4,
+  "sr": 44100,
+  "bytes": 32828
+ },
+ {
+  "file": "Props/prop_tumbler_drop.ogg",
+  "what": "Steel tumbler dropped on the floor (impact + rolling hits)",
+  "sources": [
+   "181115"
+  ],
+  "edits": "trimmed",
+  "generated": false,
+  "dur": 1.65,
+  "sr": 44100,
+  "bytes": 21320
+ },
+ {
+  "file": "Props/prop_utensil_rattle.ogg",
+  "what": "Steel utensils/plate rattling (3 hits)",
+  "sources": [
+   "569286"
+  ],
+  "edits": "trimmed",
+  "generated": false,
+  "dur": 0.7,
+  "sr": 44100,
+  "bytes": 10213
+ },
+ {
+  "file": "Props/prop_pot_clang.ogg",
+  "what": "Large steel pot / lid clang",
+  "sources": [
+   "859338"
+  ],
+  "edits": "8.15-9.75s; 90Hz-12kHz",
+  "generated": false,
+  "dur": 0.72,
+  "sr": 44100,
+  "bytes": 9293
+ },
+ {
+  "file": "Props/prop_door_creak.ogg",
+  "what": "Wooden door creaking open",
+  "sources": [
+   "196151"
+  ],
+  "edits": "0-4.6s; trimmed; 120Hz-7.5kHz",
+  "generated": false,
+  "dur": 4.49,
+  "sr": 44100,
+  "bytes": 32199
+ },
+ {
+  "file": "Props/prop_almirah_door.ogg",
+  "what": "Wooden almirah (wardrobe) door opening - dry friction creak",
+  "sources": [
+   "844103"
+  ],
+  "edits": "0-5.4s; trimmed; 55Hz-8kHz",
+  "generated": false,
+  "dur": 5.39,
+  "sr": 44100,
+  "bytes": 43299
+ },
+ {
+  "file": "Props/prop_light_switch.ogg",
+  "what": "Wall light switch click (on/off)",
+  "sources": [
+   "499771"
+  ],
+  "edits": "single click sliced at t=0.636s (208ms file); 1ms in / 60ms out",
+  "generated": false,
+  "dur": 0.23,
+  "sr": 44100,
+  "bytes": 6054
+ },
+ {
+  "file": "Props/prop_torch_click.ogg",
+  "what": "Flashlight/torch button click",
+  "sources": [
+   "410360"
+  ],
+  "edits": "trimmed",
+  "generated": false,
+  "dur": 0.28,
+  "sr": 44100,
+  "bytes": 6208
+ },
+ {
+  "file": "Entity/heartbeat_loop.ogg",
+  "what": "Heartbeat, 80bpm (seamless loop)",
+  "sources": [
+   "332819"
+  ],
+  "edits": "0.22-7.84s (exactly 10 beats at 80bpm); 25Hz-3.5kHz; 7.5s seamless 60ms crossfade loop",
+  "generated": false,
+  "dur": 7.5,
+  "sr": 44100,
+  "bytes": 20807
+ }
+]

@@ -17,9 +17,13 @@ namespace Ridehli
         public Transform visualRoot;
         public AudioSource voiceSource;
         public AudioSource stepSource;
+        public AudioSource droneSource;
 
         float stepClock;
         float tilt;
+        float tiltTarget;
+        float turnUntil;
+        float nextTurn;
         float bob;
 
         void Awake()
@@ -39,7 +43,12 @@ namespace Ridehli
                 voiceSource = RiAudio.Source(gameObject, RiAudio.Breath, true, 0.5f, 16f, true);
                 voiceSource.Play();
             }
-            if (stepSource == null) stepSource = RiAudio.Source(gameObject, RiAudio.EntityStep, false, 0.75f, 18f, true);
+            if (droneSource == null)
+            {
+                droneSource = RiAudio.Source(gameObject, RiAudio.Drone, true, 0.2f, 22f, true);
+                droneSource.Play();
+            }
+            if (stepSource == null) stepSource = RiAudio.Source(gameObject, RiAudio.Creak, false, 0.8f, 18f, true);
         }
 
         public void TeleportTo(Vector3 position)
@@ -106,11 +115,11 @@ namespace Ridehli
                 if (stepClock >= interval)
                 {
                     stepClock = 0f;
-                    if (stepSource != null) stepSource.PlayOneShot(RiAudio.EntityStep, 0.7f);
+                    if (stepSource != null) stepSource.PlayOneShot(RiAudio.Creak, 0.7f);
                 }
             }
 
-            // A too-thin figure that tilts its covered head toward the last thing it heard.
+            // Stop-motion head turns: hold, then snap a quarter of the way toward the last sound.
             int heard = session.Entity.LastHeardZone;
             if (heard >= 0)
             {
@@ -120,15 +129,22 @@ namespace Ridehli
                 if (to.sqrMagnitude > 0.01f)
                 {
                     float want = Vector3.SignedAngle(transform.forward, to.normalized, Vector3.up);
-                    tilt = Mathf.MoveTowardsAngle(tilt, Mathf.Clamp(want, -65f, 65f), 45f * Time.deltaTime);
+                    tiltTarget = Mathf.Clamp(want, -70f, 70f);
                 }
             }
             else
             {
-                tilt = Mathf.MoveTowardsAngle(tilt, 0f, 25f * Time.deltaTime);
+                tiltTarget = 0f;
             }
+            if (Time.time >= nextTurn)
+            {
+                nextTurn = Time.time + Random.Range(0.45f, 1.05f);
+                turnUntil = Time.time + Random.Range(0.07f, 0.16f);
+            }
+            if (Time.time < turnUntil) tilt = Mathf.MoveTowardsAngle(tilt, tiltTarget, 420f * Time.deltaTime);
+            else tilt += Mathf.Sin(Time.time * 1.7f) * 0.015f;
             if (head != null)
-                head.localRotation = Quaternion.Euler(6f, tilt, 14f + Mathf.Sin(Time.time * 0.7f) * 2f);
+                head.localRotation = Quaternion.Euler(6f, tilt, 11f);
 
             bob += Time.deltaTime * (moving ? (state == EntityState.Chase ? 7f : 3.4f) : 1.2f);
             if (visualRoot != null)

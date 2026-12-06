@@ -3,6 +3,8 @@ using System.Collections;
 using System.Collections.Generic;
 using Ridehli.Core;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 namespace Ridehli
 {
@@ -42,7 +44,9 @@ namespace Ridehli
         public RiPlayer player;
         public RiHud hud;
         public RiEntity entity;
+        public RiWorldAudio worldAudio;
         public Camera viewCamera;
+        public Volume profileVolume;
         public GameObject lightsOnGroup;
         public GameObject livingWarmGroup;
         public Transform computer;
@@ -93,6 +97,7 @@ namespace Ridehli
             Application.targetFrameRate = 30;
             QualitySettings.vSyncCount = 0;
             RiAudio.Init();
+            BuildBrightnessVolume();
             zones.AddRange(FindObjectsByType<ZoneVolume>(FindObjectsSortMode.None));
             doors.AddRange(FindObjectsByType<DoorInteract>(FindObjectsSortMode.None));
             hideSpots.AddRange(FindObjectsByType<HideSpot>(FindObjectsSortMode.None));
@@ -139,7 +144,7 @@ namespace Ridehli
         {
             yield return new WaitForSeconds(0.3f);
             PlayPressed();
-            bool briefingShot = shot == "entity" || shot == "entitylit";
+            bool briefingShot = shot == "entitylit" || shot == "brief" || shot == "living";
             if (!briefingShot)
             {
                 Time.timeScale = 8f;
@@ -154,14 +159,31 @@ namespace Ridehli
                 yield return new WaitForSeconds(0.4f);
             }
             if (entity != null) entity.SetMotorEnabled(false);
+            if (entity != null && shot != "entity")
+            {
+                // Park the entity out of shot: the fast-forwarded power cut lets it hunt the player.
+                Zone bath = Session.Flat.FindZone("Bathroom");
+                Vector3 home = bath != null ? ZoneVolume.Centre(bath.Id, new Vector3(-1.6f, 0f, 3.4f)) : new Vector3(-1.6f, 0f, 3.4f);
+                entity.TeleportTo(home);
+            }
 
             switch (shot)
             {
+                case "brief":
+                    Place(new Vector3(0.4f, 0.05f, -4.75f), 6f);
+                    break;
+                case "living":
+                    Place(new Vector3(0.35f, 0.05f, -4.6f), 6f);
+                    break;
+                case "bedroom":
+                    Place(new Vector3(-1.75f, 0.05f, -0.55f), 25f);
+                    player.SetTorch(true);
+                    break;
                 case "halloff":
-                    Place(new Vector3(0f, 0.05f, 3.4f), 0f);
+                    Place(new Vector3(0.05f, 0.05f, 1.0f), 0f);
                     break;
                 case "hall":
-                    Place(new Vector3(0f, 0.05f, 3.4f), 0f);
+                    Place(new Vector3(0.05f, 0.05f, 1.0f), 0f);
                     player.SetTorch(true);
                     break;
                 case "hallback":
@@ -173,11 +195,11 @@ namespace Ridehli
                     player.SetTorch(true);
                     break;
                 case "entity":
-                    Place(new Vector3(0f, 0.05f, 1.2f), 0f);
+                    Place(new Vector3(0.35f, 0.05f, -4.6f), 350f);
                     player.SetTorch(true);
                     if (entity != null)
                     {
-                        Vector3 ahead = player.transform.position + player.transform.forward * 3.45f;
+                        Vector3 ahead = player.transform.position + player.transform.forward * 3.0f;
                         entity.transform.position = ahead;
                         Session.MoveEntity(ZoneVolume.IdAt(ahead), ahead.x, ahead.z);
                     }
@@ -545,6 +567,54 @@ namespace Ridehli
             if (livingWarmGroup != null) livingWarmGroup.SetActive(on);
         }
 
+        // ---------------------------------------------------------------- brightness
+
+        Volume brightnessVolume;
+        ColorAdjustments brightnessAdjust;
+        AudioSource heartbeatSource;
+
+        public float Brightness { get { return PlayerPrefs.GetFloat("ridehli_brightness", 0.45f); } }
+
+        /// <summary>
+        /// A runtime-only exposure layer for the menu slider: the baked look stays untouched, the
+        /// player can lift the blacks on a phone screen without washing out the living room.
+        /// </summary>
+        void BuildBrightnessVolume()
+        {
+            var go = new GameObject("Brightness Volume");
+            go.transform.SetParent(transform, false);
+            brightnessVolume = go.AddComponent<Volume>();
+            brightnessVolume.isGlobal = true;
+            brightnessVolume.priority = 100f;
+            var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+            brightnessVolume.sharedProfile = profile;
+            brightnessAdjust = profile.Add<ColorAdjustments>(true);
+            ApplyBrightness();
+        }
+
+        public void SetBrightness(float value)
+        {
+            PlayerPrefs.SetFloat("ridehli_brightness", Mathf.Clamp01(value));
+            PlayerPrefs.Save();
+            ApplyBrightness();
+        }
+
+        void ApplyBrightness()
+        {
+            if (brightnessAdjust == null) return;
+            brightnessAdjust.postExposure.Override(Mathf.Lerp(-0.55f, 0.60f, Brightness));
+        }
+
+        AudioSource HeartbeatSource()
+        {
+            if (heartbeatSource == null)
+            {
+                heartbeatSource = RiAudio.Source(gameObject, RiAudio.Heartbeat, true, 0f, 5f, false);
+                heartbeatSource.Play();
+            }
+            return heartbeatSource;
+        }
+
         // ---------------------------------------------------------------- evidence
 
         void ClearEvidence()
@@ -701,7 +771,7 @@ namespace Ridehli
         {
             if (Session == null) return;
             Session.Flat.SetDoor(door.zoneA, door.zoneB, door.Closed);
-            RiAudio.PlayAt(RiAudio.Door, door.transform.position, 0.6f, 14f);
+            RiAudio.PlayAt(RiAudio.DoorCreak, door.transform.position, 0.55f, 14f, UnityEngine.Random.Range(0.94f, 1.08f));
         }
 
         public void TryHide(HideSpot spot)
@@ -714,6 +784,7 @@ namespace Ridehli
             Vector3 forward = spot.transform.forward;
             player.EnterHide(anchor, Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg);
             Session.MoveSurvivor(SurvivorId, zone, anchor.x, anchor.z, true);
+            if (worldAudio != null) worldAudio.AlmirahOpened(spot.transform.position);
             if (hud != null)
             {
                 hud.SetHidden(true);
@@ -745,7 +816,10 @@ namespace Ridehli
         {
             if (Session == null || IsHiding) return;
             Session.MakeNoise(SurvivorId, loudness);
-            if (player != null) RiAudio.PlayAt(RiAudio.Footstep, player.transform.position, sprinting ? 0.55f : 0.35f, 9f);
+            if (player == null) return;
+            float volume = sprinting ? 0.55f : (loudness < 0.3f ? 0.24f : 0.4f);
+            AudioClip[] set = loudness < 0.3f ? RiAudio.SneakSteps : (sprinting ? RiAudio.RunSteps : RiAudio.WalkSteps);
+            RiAudio.PlayOne(set, player.transform.position + Vector3.down * 0.1f, volume, 9f, 0.09f);
         }
 
         public void ForceWhistle()
@@ -762,7 +836,8 @@ namespace Ridehli
             var sound = new SoundEvent(zone, point.x, point.z, SoundLevels.CookerWhistle, "cooker");
             LastWhistleHeard = Session.HearSound(sound);
             LastWhistleZone = zone;
-            RiAudio.PlayAt(RiAudio.Whistle, point, 0.85f, 34f);
+            RiAudio.PlayOne(RiAudio.Whistles, point, 0.85f, 34f, 0.05f);
+            if (worldAudio != null) worldAudio.SteamAt(point);
             Log("[RIDEHLI] cooker whistle zone=" + zone + " heard=" + LastWhistleHeard +
                 " target=" + (Session.EntityTarget.HasTarget ? Session.EntityTarget.Zone.ToString() : "none"));
         }
@@ -785,15 +860,9 @@ namespace Ridehli
             {
                 float proximity = Mathf.Clamp01(1f - PlayerDistance / 9f);
                 if (hud != null) hud.SetHeartbeat(proximity * proximity);
-                if (proximity > 0.25f)
-                {
-                    heartbeatTimer -= dt;
-                    if (heartbeatTimer <= 0f)
-                    {
-                        heartbeatTimer = Mathf.Lerp(1.3f, 0.52f, proximity);
-                        RiAudio.PlayAt(RiAudio.Heartbeat, player.transform.position, 0.25f + 0.35f * proximity, 6f);
-                    }
-                }
+                AudioSource heart = HeartbeatSource();
+                heart.volume = Mathf.Lerp(0.12f, 0.62f, proximity * proximity);
+                heart.pitch = Mathf.Lerp(0.94f, 1.12f, proximity);
 
                 NightPhase current = Session.Director.Phase;
                 if (current == NightPhase.PenaltyHunt && Session.Director.WarningLeft > 0f)
@@ -804,7 +873,7 @@ namespace Ridehli
                         if (penaltyWarned >= 0.6f)
                         {
                             penaltyWarned = 0f;
-                            RiAudio.PlayAt(RiAudio.Beep, computer != null ? computer.position : transform.position, 0.7f, 18f);
+                            RiAudio.PlayAt(RiAudio.StarterPing, computer != null ? computer.position : transform.position, 0.55f, 16f, 1.05f);
                             if (hud != null) hud.Flash("Inverter beep...", "Inverter beeping...");
                         }
                     }
@@ -837,7 +906,6 @@ namespace Ridehli
                 default: label = ""; break;
             }
             hud.SetPhase(label, Session.Director.TimeLeft);
-            if (phase == NightPhase.Answering) hud.SetAnswerTimer(Session.Director.TimeLeft);
 
             // CRT card while standing at the computer during the briefing.
             if (phase == NightPhase.Briefing && computer != null && player != null && Session.Riddle != null)

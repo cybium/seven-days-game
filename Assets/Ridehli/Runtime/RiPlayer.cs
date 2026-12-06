@@ -234,12 +234,14 @@ namespace Ridehli
         public void SetTorch(bool on)
         {
             if (on && hiddenIn) on = false;
+            bool changed = TorchOn != on;
             TorchOn = on;
             if (torch != null)
             {
                 torch.enabled = TorchOn;
                 torch.intensity = TorchOn ? torchIntensity : 0f;
             }
+            if (changed) RiAudio.PlayAt(RiAudio.TorchClick, Eye, 0.5f, 3f, UnityEngine.Random.Range(0.96f, 1.05f));
             if (game != null) game.Hud.RefreshTorch(TorchOn);
         }
 

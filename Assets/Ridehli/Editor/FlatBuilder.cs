@@ -54,10 +54,12 @@ namespace Ridehli.EditorTools
 
         public static void BuildFlat()
         {
-            bool bake = Array.IndexOf(Environment.GetCommandLineArgs(), "-ridehliNoBake") < 0;
+            string[] args = Environment.GetCommandLineArgs();
+            bool bake = Array.IndexOf(args, "-ridehliNoBake") < 0;
             try
             {
                 BuildInternal(bake);
+                if (Array.IndexOf(args, "-ridehliPreview") >= 0) RidehliPreview.RenderAll();
             }
             catch (Exception failure)
             {
@@ -74,6 +76,8 @@ namespace Ridehli.EditorTools
         {
             FlatSpikeAssets.EnsureUrp();
             FlatSpikeAssets.ImportTextures();
+            RidehliProps.StageFromAssetStaging();
+            RidehliPropMaterials.EnsureAll();
             AssetDatabase.DeleteAsset(FlatSpikeAssets.MeshFolder);
             FlatSpikeAssets.EnsureFolders();
             mats = FlatSpikeAssets.EnsureMaterials();
@@ -114,6 +118,11 @@ namespace Ridehli.EditorTools
             BuildLights();
             BuildSystems();
             BuildPlayer(profile);
+            var worldAudioGo = new GameObject("WorldAudio");
+            worldAudioGo.transform.SetParent(systems, false);
+            var worldAudio = worldAudioGo.AddComponent<RiWorldAudio>();
+            worldAudio.game = game;
+            game.worldAudio = worldAudio;
             BuildEntity();
             BuildProbes();
             BuildNavMesh();
@@ -126,7 +135,9 @@ namespace Ridehli.EditorTools
 
             RenderSettings.skybox = null;
             RenderSettings.ambientMode = AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.045f, 0.055f, 0.075f);
+            // Darkness floor: never pure black. The bake uses this as the environment colour, and
+            // dynamic objects (the entity) read it directly.
+            RenderSettings.ambientLight = new Color(0.082f, 0.098f, 0.125f);
             RenderSettings.fog = false;
             RenderSettings.reflectionIntensity = 0.8f;
             Lightmapping.lightingSettings = MakeLightingSettings();
@@ -408,10 +419,10 @@ namespace Ridehli.EditorTools
 
         static void EnsureBackdropMaterials()
         {
-            skyTop = UnlitMaterial("NightSkyTop", new Color(0.012f, 0.02f, 0.05f));
-            skyMid = UnlitMaterial("NightSkyMid", new Color(0.03f, 0.045f, 0.095f));
-            skyHorizon = UnlitMaterial("NightSkyHorizon", new Color(0.07f, 0.075f, 0.12f)); // sodium haze
-            blockMat = UnlitMaterial("NightBlock", new Color(0.016f, 0.02f, 0.032f));
+            skyTop = UnlitMaterial("NightSkyTop", new Color(0.020f, 0.030f, 0.062f));
+            skyMid = UnlitMaterial("NightSkyMid", new Color(0.045f, 0.058f, 0.112f));
+            skyHorizon = UnlitMaterial("NightSkyHorizon", new Color(0.105f, 0.100f, 0.150f)); // sodium haze
+            blockMat = UnlitMaterial("NightBlock", new Color(0.045f, 0.052f, 0.072f));
             windowWarm = UnlitMaterial("NightWindowWarm", new Color(0.95f, 0.6f, 0.24f));
             windowInverter = UnlitMaterial("NightWindowInverter", new Color(0.85f, 0.78f, 0.5f));
         }
@@ -443,14 +454,14 @@ namespace Ridehli.EditorTools
             Vector3 sideBlockSize = thick * 20f + Vector3.up * 16f + along * 10f;
             Box(outside, name + "BlockB", sideBlockCenter, sideBlockSize, blockMat, 1f, false, false);
 
-            // Lit flats on the near block: five go out with the power cut, two run on inverters.
-            for (int i = 0; i < 7; i++)
+            // Lit flats on the near block: ten go out with the power cut, two run on inverters.
+            for (int i = 0; i < 12; i++)
             {
-                bool inverter = i >= 5;
-                float side = (i % 4 - 1.5f) * 2.1f;
-                float height = -1.6f + (i / 4) * 2.3f + (inverter ? -0.9f : 0f);
+                bool inverter = i == 9 || i == 11;
+                float side = (i % 4 - 1.5f) * 1.7f;
+                float height = -1.9f + (i / 4) * 1.7f;
                 Vector3 pane = blockCenter - outDir * 0.33f + along * side + Vector3.up * height;
-                Vector3 paneSize = thick * 2f + Vector3.up * 0.7f + along * 1.1f;
+                Vector3 paneSize = thick * 2f + Vector3.up * 0.68f + along * 0.95f;
                 GameObject go = Box(outside, name + "Pane" + i, pane, paneSize,
                     inverter ? windowInverter : windowWarm, 1f, false, false);
                 if (!inverter)
@@ -590,40 +601,31 @@ namespace Ridehli.EditorTools
 
         static void BuildLiving()
         {
-            // Sofa facing the TV wall.
-            var sofa = Box(furniture, "SofaBase", new Vector3(-1.43f, 0.24f, -3.15f), new Vector3(0.85f, 0.42f, 2.0f), mats.Fabric, 1.1f);
-            Box(furniture, "SofaBack", new Vector3(-1.7f, 0.72f, -3.15f), new Vector3(0.2f, 0.55f, 2.0f), mats.Fabric, 1.1f);
-            Box(furniture, "SofaArmA", new Vector3(-1.43f, 0.52f, -2.1f), new Vector3(0.85f, 0.22f, 0.12f), mats.Fabric, 1.1f);
-            Box(furniture, "SofaArmB", new Vector3(-1.43f, 0.52f, -4.2f), new Vector3(0.85f, 0.22f, 0.12f), mats.Fabric, 1.1f);
-            Box(furniture, "SofaCushionA", new Vector3(-1.35f, 0.5f, -2.68f), new Vector3(0.58f, 0.14f, 0.9f), mats.CushionMaroon, 1.3f, false);
-            Box(furniture, "SofaCushionB", new Vector3(-1.35f, 0.5f, -3.62f), new Vector3(0.58f, 0.14f, 0.9f), mats.CushionGreen, 1.3f, false);
-            Obstacle(sofa, new Vector3(0.85f, 0.5f, 2.0f), new Vector3(0f, 0.25f, 0f));
+            // Seating: teak three-seater with maroon cushions, facing the TV wall.
+            RidehliProps.Place(furniture, "Sofa", new Vector3(-1.28f, 0f, -3.15f), 90f, 0f, true, "Sofa");
 
-            // TV + cabinet on the east wall.
-            Box(furniture, "TvCabinet", new Vector3(1.55f, 0.25f, -3.15f), new Vector3(0.42f, 0.5f, 1.7f), mats.WoodDark, 0.9f);
-            Box(furniture, "TvBody", new Vector3(1.7f, 0.95f, -3.15f), new Vector3(0.08f, 0.6f, 1.0f), mats.PlasticDark, 1f, false);
-            Box(furniture, "TvScreen", new Vector3(1.655f, 0.96f, -3.15f), new Vector3(0.012f, 0.52f, 0.9f), mats.Screen, 1f, false);
+            // Centre table with a tumbler and thali left from dinner.
+            RidehliProps.Place(furniture, "Centre_Table", new Vector3(-0.3f, 0f, -3.15f), 90f, 0f, true, "CentreTable");
+            RidehliProps.Place(furniture, "Steel_Tumbler", new Vector3(-0.3f, 0f, -2.92f), 16f, 0.42f, false, "Tumbler");
+            RidehliProps.Place(furniture, "Steel_Thali", new Vector3(-0.3f, 0f, -3.44f), 28f, 0.42f, false, "Thali");
 
-            // CRT computer desk + computer (the answer console).
-            Box(furniture, "Desk", new Vector3(-1.5f, 0.62f, -4.9f), new Vector3(0.75f, 0.05f, 1.0f), mats.Wood, 0.9f);
-            for (int i = 0; i < 4; i++)
-                Box(furniture, "DeskLeg" + i, new Vector3(-1.5f + (i % 2 == 0 ? -0.3f : 0.3f), 0.31f, -4.9f + (i < 2 ? -0.45f : 0.45f)),
-                    new Vector3(0.05f, 0.62f, 0.05f), mats.Wood, 1f, false);
-            Box(furniture, "CrtBody", new Vector3(-1.62f, 0.9f, -4.9f), new Vector3(0.42f, 0.42f, 0.44f), mats.PlasticBeige, 1.4f);
-            Box(furniture, "CrtScreen", new Vector3(-1.4f, 0.92f, -4.9f), new Vector3(0.01f, 0.3f, 0.34f), mats.ScreenGlow, 1f, false);
-            Box(furniture, "CrtKeyboard", new Vector3(-1.22f, 0.66f, -4.9f), new Vector3(0.26f, 0.03f, 0.4f), mats.PlasticBeige, 2f, false);
+            // TV cabinet + CRT against the east wall.
+            RidehliProps.Place(furniture, "TV_Cabinet", new Vector3(1.56f, 0f, -3.15f), -90f, 0f, true, "TvCabinet");
+
+            // CRT computer desk (the answer console) in the balcony corner.
+            RidehliProps.Place(furniture, "Computer_Set", new Vector3(-1.45f, 0f, -4.9f), 90f, 0f, true, "ComputerDesk");
             var computerGo = new GameObject("Computer");
             computerGo.transform.SetParent(props, false);
-            computerGo.transform.localPosition = new Vector3(-1.36f, 0.92f, -4.9f);
+            computerGo.transform.localPosition = new Vector3(-1.2f, 0.95f, -4.9f);
             var computer = computerGo.AddComponent<ComputerInteract>();
             computer.screen = null;
 
-            // Inverter + battery by the living door, switchboard, tube light, ceiling fan.
-            Box(furniture, "InverterBox", new Vector3(0.55f, 1.7f, -1.35f), new Vector3(0.5f, 0.34f, 0.14f), mats.PlasticBeige, 1.4f, false);
-            Box(furniture, "InverterBattery", new Vector3(0.55f, 0.18f, -1.25f), new Vector3(0.42f, 0.34f, 0.28f), mats.PlasticDark, 1.2f);
+            // Inverter on the wall by the hall door, battery trolley underneath.
+            RidehliProps.OnWall(furniture, "Inverter_Box", new Vector3(0.62f, 0f, Living.yMax), Vector3.back, 1.5f, 180f, "InverterBox");
+            RidehliProps.Place(furniture, "Battery_Trolley", new Vector3(0.62f, 0f, -1.38f), 180f, 0f, true, "BatteryTrolley");
             var led = new GameObject("InverterLed");
             led.transform.SetParent(livingWarm, false);
-            led.transform.localPosition = new Vector3(0.72f, 1.72f, -1.28f);
+            led.transform.localPosition = new Vector3(0.74f, 1.6f, -1.16f);
             led.AddComponent<Blinker>();
             var ledLight = led.AddComponent<Light>();
             ledLight.type = LightType.Point;
@@ -631,48 +633,41 @@ namespace Ridehli.EditorTools
             ledLight.intensity = 0.5f;
             ledLight.range = 1.4f;
             ledLight.lightmapBakeType = LightmapBakeType.Realtime;
-            Box(livingWarm, "LedGlow", new Vector3(0.72f, 1.72f, -1.34f), new Vector3(0.03f, 0.03f, 0.01f), mats.EmissiveGreen, 1f, false, false);
-            Box(furniture, "SwitchBoard", new Vector3(1.1f, 1.35f, -1.04f), new Vector3(0.18f, 0.12f, 0.02f), mats.PlasticBeige, 2f, false);
-            Box(furniture, "TubeHousing", new Vector3(-0.4f, 2.62f, -3.0f), new Vector3(1.35f, 0.07f, 0.1f), mats.Ceiling, 1f, false);
+            Box(livingWarm, "LedGlow", new Vector3(0.74f, 1.6f, -1.15f), new Vector3(0.03f, 0.03f, 0.01f), mats.EmissiveGreen, 1f, false, false);
+            RidehliProps.OnWall(furniture, "Switchboard", new Vector3(1.2f, 0f, Living.yMax), Vector3.back, 1.35f, 180f, "LivingSwitchboard");
+
+            // Fluorescent batten on the ceiling, and the battery-backed fan.
+            RidehliProps.OnCeiling(furniture, "Tube_Light", new Vector3(-0.4f, 0f, -3.0f), 0f, H, false, "LivingTubeLight");
             Box(livingWarm, "TubeGlow", new Vector3(-0.4f, 2.6f, -3.0f), new Vector3(1.25f, 0.045f, 0.045f), mats.EmissiveWarm, 1f, false, false);
 
-            // Battery-backed ceiling fan.
-            var mount = new GameObject("LivingFan");
-            mount.transform.SetParent(furniture, false);
-            mount.transform.localPosition = new Vector3(0.1f, 2.55f, -3.3f);
-            Cyl(furniture, "LivingFanRod", new Vector3(0.1f, 2.7f, -3.3f), Vector3.zero, 0.018f, 0.3f, 8, mats.PlasticDark, 1f);
-            Cyl(furniture, "LivingFanMotor", new Vector3(0.1f, 2.5f, -3.3f), Vector3.zero, 0.14f, 0.12f, 16, mats.PlasticDark, 1f);
-            var hub = new GameObject("LivingFanBlades");
-            hub.transform.SetParent(mount.transform, false);
-            hub.transform.localPosition = new Vector3(0f, -0.06f, 0f);
-            for (int i = 0; i < 3; i++)
+            var fanGo = RidehliProps.OnCeiling(furniture, "Ceiling_Fan", new Vector3(0.1f, 0f, -3.3f), 0f, H, false, "LivingFan");
+            if (fanGo != null)
             {
-                float angle = i * 120f;
-                var blade = Box(hub.transform, "LivingBlade" + i, Vector3.zero, new Vector3(0.16f, 0.015f, 0.62f), mats.WoodDark, 0.6f, false, false);
-                blade.transform.localRotation = Quaternion.Euler(10f, angle, 0f);
-                blade.transform.localPosition = Quaternion.Euler(0f, angle, 0f) * new Vector3(0f, 0f, 0.4f);
+                var fan = fanGo.AddComponent<FanSpun>();
+                fan.blades = RidehliProps.FindDeep(fanGo, "Fan_Rotor") ?? fanGo.transform;
+                fan.batteryBacked = true;
+                fan.hum = RiAudio.Source(fanGo, RiAudio.FanHum, true, 0.32f, 7f, true);
+                fan.SetHumVolume(0.32f);
             }
-            var fan = hub.AddComponent<FanSpun>();
-            fan.blades = hub.transform;
-            fan.batteryBacked = true;
 
-            // Centre table + a rug.
-            Box(furniture, "TableTop", new Vector3(-0.1f, 0.4f, -3.2f), new Vector3(0.6f, 0.05f, 1.1f), mats.Wood, 0.9f);
-            for (int i = 0; i < 4; i++)
-                Box(furniture, "TableLeg" + i, new Vector3(-0.1f + (i % 2 == 0 ? -0.24f : 0.24f), 0.19f, -3.2f + (i < 2 ? -0.47f : 0.47f)),
-                    new Vector3(0.05f, 0.38f, 0.05f), mats.Wood, 1f, false);
+            // Wall pieces: the clock over the TV, a garlanded photo on the sofa wall.
+            RidehliProps.OnWall(furniture, "Wall_Clock", new Vector3(Living.xMax + T * 0.5f, 0f, -2.35f), Vector3.left, 2.15f, -90f, "WallClock");
+            RidehliProps.OnWall(furniture, "Framed_Photo", new Vector3(Living.xMin - T * 0.5f, 0f, -4.35f), Vector3.right, 1.9f, 90f, "FramedPhoto");
+
+            // Monobloc chair against the west wall, and the rug from earlier rounds.
+            RidehliProps.Place(furniture, "Plastic_Chair", new Vector3(1.2f, 0f, -4.75f), 165f, 0f, true, "LivingChair");
             Box(props, "Rug", new Vector3(-0.4f, 0.007f, -3.3f), new Vector3(1.5f, 0.012f, 2.4f), mats.CushionMaroon, 0.8f, false);
         }
 
         static void BuildHallway()
         {
-            // Steel almirah hide spot (recessed against the west wall by the main door).
-            var almirah = Box(furniture, "Almirah", new Vector3(-0.31f, 0.95f, 4.85f), new Vector3(0.46f, 1.9f, 0.8f), mats.Steel, 0.9f);
-            Obstacle(almirah, new Vector3(0.46f, 1.9f, 0.8f), Vector3.zero);
-            Box(furniture, "AlmirahDoor", new Vector3(-0.05f, 0.95f, 4.85f), new Vector3(0.02f, 1.8f, 0.72f), mats.Steel, 1.2f, false);
+            // Steel almirah by the main door: the hiding spot. Scaled to 0.45 m deep so the
+            // corridor keeps a walkable gap for the entity past the open doors.
+            RidehliProps.PlaceScaled(furniture, "Steel_Almirah", new Vector3(-0.325f, 0f, 4.55f), 90f,
+                new Vector3(1f, 1f, 0.75f), 0f, true, "Almirah");
             var hideGo = new GameObject("HideAlmirah");
             hideGo.transform.SetParent(props, false);
-            hideGo.transform.localPosition = new Vector3(0.02f, 1.55f, 4.85f);
+            hideGo.transform.localPosition = new Vector3(-0.2f, 1.42f, 4.55f);
             hideGo.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
             var hide = hideGo.AddComponent<HideSpot>();
             hide.zoneId = 1;
@@ -680,9 +675,11 @@ namespace Ridehli.EditorTools
             hide.kindEnglish = "Steel almirah";
             hide.cameraAnchor = hideGo.transform;
 
-            // Wall cupboard.
-            Box(furniture, "HallCupboard", new Vector3(0.3f, 1.55f, 1.9f), new Vector3(0.35f, 0.7f, 0.9f), mats.Wood, 1f, false);
-            Box(furniture, "HallCalendar", new Vector3(0.5f, 1.7f, 2.55f), new Vector3(0.01f, 0.45f, 0.32f), mats.Paper, 1.5f, false);
+            // Shoe rack with chappals, wall calendar and the corridor batten.
+            RidehliProps.Place(furniture, "Shoe_Rack", new Vector3(0.33f, 0f, 1.75f), -90f, 0f, true, "ShoeRack");
+            RidehliProps.OnWall(furniture, "Calendar", new Vector3(Hall.xMax + T * 0.5f, 0f, 2.55f), Vector3.left, 1.7f, -90f, "HallCalendar");
+            RidehliProps.OnWall(furniture, "Switchboard", new Vector3(Hall.xMin - T * 0.5f, 0f, 1.55f), Vector3.right, 1.35f, 90f, "HallSwitchboard");
+            RidehliProps.OnCeiling(furniture, "Tube_Light", new Vector3(0f, 0f, 2.2f), 90f, H, false, "HallTubeLight");
         }
 
         static void BuildKitchen()
@@ -690,58 +687,75 @@ namespace Ridehli.EditorTools
             Box(furniture, "KitchenCounter", new Vector3(1.85f, 0.45f, 5.05f), new Vector3(2.0f, 0.9f, 0.55f), mats.Concrete, 0.7f);
             var kitchenTop = Box(furniture, "KitchenTop", new Vector3(1.85f, 0.925f, 5.05f), new Vector3(2.04f, 0.05f, 0.6f), mats.Steel, 1f);
             Obstacle(kitchenTop, new Vector3(2.04f, 0.95f, 0.6f), Vector3.zero);
-            Box(furniture, "GasStove", new Vector3(1.3f, 0.98f, 5.05f), new Vector3(0.55f, 0.08f, 0.4f), mats.PlasticDark, 1.2f);
-            Cyl(furniture, "BurnerA", new Vector3(1.18f, 1.02f, 5.05f), Vector3.zero, 0.08f, 0.02f, 12, mats.Grid, 2f);
-            Cyl(furniture, "BurnerB", new Vector3(1.44f, 1.02f, 5.05f), Vector3.zero, 0.08f, 0.02f, 12, mats.Grid, 2f);
-            var cooker = Cyl(furniture, "PressureCooker", new Vector3(1.95f, 1.05f, 5.05f), Vector3.zero, 0.13f, 0.2f, 16, cookerSteel, 1.4f);
-            Cyl(furniture, "CookerLid", new Vector3(1.95f, 1.17f, 5.05f), Vector3.zero, 0.135f, 0.03f, 16, cookerSteel, 1.4f);
+
+            // Two-burner stove with the cooker on it, cylinder below, utensils on the steel top.
+            RidehliProps.Place(furniture, "GasStove", new Vector3(1.35f, 0f, 5.05f), 180f, 0.95f, false, "GasStove");
+            RidehliProps.Place(furniture, "PressureCooker", new Vector3(1.5f, 0f, 5.02f), 0f, 1.02f, false, "PressureCooker");
+            RidehliProps.Place(furniture, "LPG_Cylinder", new Vector3(0.82f, 0f, 4.95f), 20f, 0f, true, "LpgCylinder");
+            RidehliProps.Place(furniture, "Pickle_Jar", new Vector3(2.02f, 0f, 5.12f), 0f, 0.95f, false, "PickleJar");
+            RidehliProps.Place(furniture, "Tawa", new Vector3(2.3f, 0f, 5.05f), 90f, 0.95f, false, "Tawa");
+            RidehliProps.Place(furniture, "Chimta", new Vector3(2.42f, 0f, 5.18f), 20f, 0.95f, false, "Chimta");
+            RidehliProps.Place(furniture, "Steel_Thali", new Vector3(0.92f, 0f, 5.2f), 15f, 0.95f, false, "KitchenThali");
+            RidehliProps.Place(furniture, "Steel_Tumbler", new Vector3(1.02f, 0f, 5.08f), 0f, 0.95f, false, "KitchenTumbler");
+
             var marker = new GameObject("CookerMarker");
             marker.transform.SetParent(props, false);
-            marker.transform.localPosition = new Vector3(1.95f, 1.0f, 5.05f);
+            marker.transform.localPosition = new Vector3(1.5f, 1.0f, 5.02f);
             marker.AddComponent<CookerMarker>();
-            // Fridge + drawer unit.
-            var fridge = Box(furniture, "Fridge", new Vector3(2.6f, 0.85f, 3.1f), new Vector3(0.62f, 1.7f, 0.62f), fridgeMat, 1f);
-            Obstacle(fridge, new Vector3(0.62f, 1.7f, 0.62f), Vector3.zero);
-            Box(furniture, "KitchenDrawer", new Vector3(0.85f, 0.35f, 2.6f), new Vector3(0.5f, 0.7f, 0.45f), mats.Wood, 1f);
-            Box(furniture, "KitchenDado", new Vector3(1.85f, 1.5f, 5.31f), new Vector3(2.2f, 0.9f, 0.012f), mats.FloorKitchen, 1.2f, false);
+
+            // Fridge in the corner, water purifier and dado on the walls.
+            RidehliProps.Place(furniture, "Fridge", new Vector3(2.6f, 0f, 3.2f), -90f, 0f, true, "Fridge");
+            RidehliProps.OnWall(furniture, "Water_Purifier", new Vector3(Kitchen.xMax + T * 0.5f, 0f, 4.55f), Vector3.left, 1.5f, -90f, "WaterPurifier");
+            // Tiled splashback only under the sill: the old full-height panel blocked the window.
+            Box(furniture, "KitchenDado", new Vector3(1.85f, 0.72f, 5.31f), new Vector3(2.2f, 0.5f, 0.012f), mats.FloorKitchen, 1.2f, false);
+            RidehliProps.OnCeiling(furniture, "Tube_Light", new Vector3(1.85f, 0f, 4.2f), 90f, H, false, "KitchenTubeLight");
         }
 
         static void BuildBedroom(Rect room, bool primary)
         {
             string n = primary ? "Bed1" : "Bed2";
-            Material sheet = primary ? bedSheet : blanket;
-            float bedX = room.center.x - 0.35f;
-            var frame = Box(furniture, n + "BedFrame", new Vector3(bedX, 0.2f, room.center.y + 0.25f), new Vector3(1.4f, 0.4f, 1.95f), mats.WoodDark, 0.9f);
-            Box(furniture, n + "Mattress", new Vector3(bedX, 0.5f, room.center.y + 0.25f), new Vector3(1.35f, 0.2f, 1.9f), sheet, 1.1f, false);
-            Box(furniture, n + "Pillow", new Vector3(bedX, 0.63f, room.center.y + 0.95f), new Vector3(0.7f, 0.12f, 0.3f), mats.Paper, 1.5f, false);
-            Obstacle(frame, new Vector3(1.4f, 0.6f, 1.95f), new Vector3(0f, 0.3f, 0f));
+            float bedX = room.center.x - 0.25f;
+            float bedZ = room.yMax - 0.93f;
 
-            var wardrobe = Box(furniture, n + "Wardrobe", new Vector3(room.xMin + 0.3f, 1.0f, room.yMin + 0.6f), new Vector3(0.55f, 2.0f, 1.1f), mats.Wood, 0.9f);
-            Obstacle(wardrobe, new Vector3(0.55f, 2.0f, 1.1f), Vector3.zero);
-            Box(furniture, n + "Drawer", new Vector3(room.xMax - 0.3f, 0.45f, room.yMax - 0.35f), new Vector3(0.5f, 0.5f, 0.45f), mats.Wood, 1f);
-            // Fan (stops in the power cut).
-            var mount = new GameObject(n + "Fan");
-            mount.transform.SetParent(furniture, false);
-            mount.transform.localPosition = new Vector3(room.center.x, 2.55f, room.center.y);
-            var hub = new GameObject(n + "FanBlades");
-            hub.transform.SetParent(mount.transform, false);
-            Cyl(furniture, n + "FanRod", new Vector3(room.center.x, 2.72f, room.center.y), Vector3.zero, 0.016f, 0.28f, 8, mats.PlasticDark, 1f);
-            for (int i = 0; i < 3; i++)
+            // Double bed with the headboard on the north wall and a floral mattress.
+            RidehliProps.Place(furniture, "Double_Bed", new Vector3(bedX, 0f, bedZ), 180f, 0f, true, n + "Bed");
+            if (!primary)
+                RidehliProps.OnWall(furniture, "Mosquito_Liquidator", new Vector3(room.xMax + T * 0.5f, 0f, 1.9f), Vector3.left, 1.12f, -90f, n + "Liquidator");
+
+            // Dressing table with mirror on the south wall.
+            RidehliProps.Place(furniture, "Dressing_Table", new Vector3(room.xMin + 0.9f, 0f, room.yMin + 0.18f), 0f, 0f, true, n + "Dressing");
+            RidehliProps.Place(furniture, "Steel_Tumbler", new Vector3(room.xMin + 0.7f, 0f, room.yMin + 0.22f), 0f, 0.8f, false, n + "Tumbler");
+            if (primary)
+                RidehliProps.OnWall(furniture, "Calendar", new Vector3(-1.0f, 0f, room.yMax + T * 0.5f), Vector3.back, 1.85f, 180f, n + "Calendar");
+            else
+                RidehliProps.OnWall(furniture, "Framed_Photo", new Vector3(room.xMax + T * 0.5f, 0f, 1.92f), Vector3.left, 1.9f, -90f, n + "Photo");
+
+            // Steel wardrobe against the hallway wall, clear of the door swing.
+            if (primary)
+                RidehliProps.OnWall(furniture, "Steel_Almirah", new Vector3(room.xMax - T * 0.5f, 0f, 1.82f), Vector3.left, 0.93f, -90f, n + "Wardrobe", true);
+            else
+                RidehliProps.Place(furniture, "Plastic_Chair", new Vector3(room.xMin + 0.45f, 0f, room.yMax - 0.3f), 150f, 0f, true, n + "Chair");
+
+            // Ceiling fan: stops in the power cut.
+            var fanGo = RidehliProps.OnCeiling(furniture, "Ceiling_Fan", new Vector3(room.center.x, 0f, room.center.y), 0f, H, false, n + "Fan");
+            if (fanGo != null)
             {
-                float angle = i * 120f;
-                var blade = Box(hub.transform, n + "Blade" + i, Vector3.zero, new Vector3(0.14f, 0.014f, 0.55f), mats.PlasticBeige, 0.6f, false, false);
-                blade.transform.localRotation = Quaternion.Euler(9f, angle, 0f);
-                blade.transform.localPosition = Quaternion.Euler(0f, angle, 0f) * new Vector3(0f, 0f, 0.36f);
+                var fan = fanGo.AddComponent<FanSpun>();
+                fan.blades = RidehliProps.FindDeep(fanGo, "Fan_Rotor") ?? fanGo.transform;
+                fan.hum = RiAudio.Source(fanGo, RiAudio.FanHum, true, 0.22f, 5f, true);
+                fan.SetHumVolume(0.22f);
             }
-            var fan = hub.AddComponent<FanSpun>();
-            fan.blades = hub.transform;
+            if (primary)
+                RidehliProps.OnWall(furniture, "Switchboard", new Vector3(room.xMax - T * 0.5f, 0f, 1.35f), Vector3.left, 1.35f, -90f, n + "Switchboard");
+            else
+                RidehliProps.OnWall(furniture, "Switchboard", new Vector3(room.xMin - T * 0.5f, 0f, 0.9f), Vector3.right, 1.35f, 90f, n + "Switchboard");
 
             if (primary)
             {
                 var hideGo = new GameObject("HideBed");
                 hideGo.transform.SetParent(props, false);
-                hideGo.transform.localPosition = new Vector3(bedX + 0.78f, 0.5f, room.center.y + 0.25f);
-                hideGo.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
+                hideGo.transform.localPosition = new Vector3(bedX - 0.55f, 0.26f, room.center.y + 0.35f);
+                hideGo.transform.localRotation = Quaternion.Euler(0f, -90f, 0f);
                 var hide = hideGo.AddComponent<HideSpot>();
                 hide.zoneId = 3;
                 hide.kindHinglish = "Palang ke neeche";
@@ -772,7 +786,7 @@ namespace Ridehli.EditorTools
 
         static void BuildBathroom()
         {
-            Cyl(furniture, "Bucket", new Vector3(-1.5f, 0.18f, 3.9f), Vector3.zero, 0.16f, 0.34f, 12, bucket, 1.2f);
+            RidehliProps.Place(furniture, "Bucket_Mug", new Vector3(-1.55f, 0f, 3.95f), 25f, 0f, true, "BucketMug");
             Box(furniture, "BathShelf", new Vector3(-1.8f, 1.5f, 2.75f), new Vector3(0.4f, 0.06f, 0.8f), mats.Steel, 1f, false);
             Box(furniture, "BathMirror", new Vector3(-1.85f, 1.7f, 2.7f), new Vector3(0.02f, 0.5f, 0.5f), mats.Steel, 1f, false);
             Box(furniture, "BathTap", new Vector3(-1.6f, 0.95f, 2.45f), new Vector3(0.06f, 0.2f, 0.06f), mats.Steel, 1f, false);
@@ -780,9 +794,10 @@ namespace Ridehli.EditorTools
 
         static void BuildBalcony()
         {
-            Box(furniture, "RaddiBundle", new Vector3(-1.2f, 0.2f, -6.5f), new Vector3(0.6f, 0.4f, 0.5f), mats.Paper, 1.4f);
-            Box(furniture, "Broom", new Vector3(0.8f, 0.55f, -6.6f), new Vector3(0.08f, 1.1f, 0.08f), mats.Wood, 2f, false);
-            Box(furniture, "BalconyChair", new Vector3(1.2f, 0.25f, -6.0f), new Vector3(0.45f, 0.5f, 0.45f), mats.PlasticBeige, 1.2f);
+            RidehliProps.Place(furniture, "Newspaper_Bundle", new Vector3(-1.15f, 0f, -6.45f), 12f, 0f, true, "RaddiBundle");
+            RidehliProps.Place(furniture, "Broom_Dustpan", new Vector3(0.9f, 0f, -6.4f), 28f, 0f, false, "BroomDustpan");
+            RidehliProps.Place(furniture, "Plastic_Chair", new Vector3(1.3f, 0f, -6.0f), 200f, 0f, true, "BalconyChair");
+            RidehliProps.Place(furniture, "Steel_Thali", new Vector3(1.15f, 0f, -6.3f), 40f, 0.44f, false, "BalconyThali");
         }
 
         // ---------------------------------------------------------------- zones + evidence + lights
@@ -813,24 +828,30 @@ namespace Ridehli.EditorTools
 
         static void BuildEvidenceAnchors()
         {
-            Evidence("EvidenceHall", 1, new Vector3(0.25f, 1.95f, 1.9f));
-            Evidence("EvidenceKitchen", 2, new Vector3(0.85f, 0.75f, 2.6f));
-            Evidence("EvidenceBed1", 3, new Vector3(Bed1.xMax - 0.3f, 0.75f, Bed1.yMax - 0.35f));
-            Evidence("EvidenceBed2", 4, new Vector3(1.85f, 0.68f, -0.6f));
-            Evidence("EvidenceBath", 5, new Vector3(-1.8f, 1.57f, 2.75f));
-            Evidence("EvidenceBalcony", 6, new Vector3(-1.2f, 0.45f, -6.5f));
+            Evidence("EvidenceHall", 1, new Vector3(0.34f, 0f, 4.25f), "Candle_Plate", 0f);
+            Evidence("EvidenceKitchen", 2, new Vector3(0.86f, 0f, 5.08f), "Steel_Tumbler", 0.95f);
+            Evidence("EvidenceBed1", 3, new Vector3(Bed1.xMin + 0.7f, 0f, Bed1.yMin + 0.22f), "Steel_Thali", 0.82f);
+            Evidence("EvidenceBed2", 4, new Vector3(Bed2.xMin + 0.7f, 0f, Bed2.yMin + 0.22f), "Steel_Thali", 0.82f);
+            Evidence("EvidenceBath", 5, new Vector3(-1.8f, 0f, 2.75f), "Candle_Plate", 1.55f);
+            Evidence("EvidenceBalcony", 6, new Vector3(-1.55f, 0f, -6.2f), "Newspaper_Bundle", 0f);
         }
 
-        static void Evidence(string name, int zoneId, Vector3 position)
+        static void Evidence(string name, int zoneId, Vector3 position, string propName, float floorY)
         {
             var go = new GameObject(name);
             go.transform.SetParent(props, false);
             go.transform.localPosition = position;
             var spot = go.AddComponent<EvidenceSpot>();
             spot.zoneId = zoneId;
-            var prop = Box(go.transform, name + "Prop", Vector3.zero, new Vector3(0.16f, 0.1f, 0.12f), mats.CushionMaroon, 2f, false, false);
+            GameObject prop = RidehliProps.Place(go.transform, propName, Vector3.zero, 16f, floorY, false, name + "Prop");
+            if (prop == null) prop = GenericEvidence(go.transform);
             prop.SetActive(false);
             spot.prop = prop;
+        }
+
+        static GameObject GenericEvidence(Transform parent)
+        {
+            return Box(parent, "EvidenceBundle", Vector3.zero, new Vector3(0.16f, 0.1f, 0.12f), mats.Paper, 2f, false, false);
         }
 
         static void BuildLights()
@@ -847,17 +868,31 @@ namespace Ridehli.EditorTools
             BakedSpot("BakedMoonBed2", new Vector3(4.6f, 2.1f, 0.85f), new Vector3(66f, -90f, 0f), new Color(0.5f, 0.65f, 1f), 3.5f, 9f, 62f);
             BakedSpot("BakedSodiumKitchen", new Vector3(1.85f, 2.1f, 6.4f), new Vector3(66f, 180f, 0f), new Color(1f, 0.52f, 0.2f), 4.5f, 9f, 62f);
             BakedPoint("BakedBathGlow", new Vector3(-1.6f, 2.2f, 3.4f), new Color(0.5f, 0.65f, 0.9f), 0.6f, 2.5f);
+            // Darkness floor: faint cold moonlight down the corridor and through the doorways so
+            // silhouettes stay readable within ~3 m even with the torch off. Deliberately weak, and
+            // shadowless so the bake stays cheap.
+            BakedFill("BakedHallMoonA", new Vector3(0f, 2.35f, 0.35f), new Color(0.44f, 0.52f, 0.74f), 0.70f, 3.4f);
+            BakedFill("BakedHallMoonB", new Vector3(0f, 2.35f, 2.6f), new Color(0.42f, 0.50f, 0.72f), 0.66f, 3.4f);
+            BakedFill("BakedHallMoonC", new Vector3(-0.15f, 2.3f, 4.8f), new Color(0.40f, 0.48f, 0.70f), 0.58f, 3.2f);
+            BakedFill("BakedDoorGlow", new Vector3(0f, 1.4f, 0.75f), new Color(0.55f, 0.62f, 0.82f), 0.40f, 2.2f);
+            BakedFill("BakedKitchenMoon", new Vector3(1.9f, 2.3f, 3.4f), new Color(0.46f, 0.54f, 0.76f), 0.60f, 3.4f);
+            BakedFill("BakedBed1Moon", new Vector3(-2.4f, 2.25f, 1.2f), new Color(0.44f, 0.52f, 0.74f), 0.72f, 3.4f);
+            BakedFill("BakedBed1MoonB", new Vector3(-1.4f, 2.2f, 0.2f), new Color(0.44f, 0.52f, 0.74f), 0.5f, 2.6f);
+            BakedFill("BakedBed2Moon", new Vector3(1.2f, 2.25f, 1.4f), new Color(0.44f, 0.52f, 0.74f), 0.72f, 3.4f);
+            BakedFill("BakedBed2MoonB", new Vector3(2.6f, 2.2f, 0.3f), new Color(0.44f, 0.52f, 0.74f), 0.5f, 2.6f);
+            BakedFill("BakedBathMoon", new Vector3(-1.7f, 2.2f, 3.3f), new Color(0.46f, 0.54f, 0.76f), 0.45f, 2.6f);
+            BakedFill("BakedLivingMoonRim", new Vector3(1.3f, 1.9f, -1.6f), new Color(0.5f, 0.58f, 0.8f), 0.4f, 2.6f);
 
             // --- Lights on: realtime, no shadows, warm white all over.
-            RTLight("OnLiving", new Vector3(0f, 2.5f, -3.2f), new Color(1f, 0.94f, 0.84f), 6.5f, 8f);
-            RTLight("OnLiving2", new Vector3(0f, 2.4f, -1.6f), new Color(1f, 0.93f, 0.82f), 4f, 6f);
-            RTLight("OnHall", new Vector3(0f, 2.5f, 1.2f), new Color(1f, 0.92f, 0.8f), 3.5f, 4.5f);
-            RTLight("OnHall2", new Vector3(0f, 2.5f, 4.2f), new Color(1f, 0.92f, 0.8f), 3.5f, 4.5f);
-            RTLight("OnKitchen", new Vector3(1.7f, 2.5f, 3.6f), new Color(1f, 0.93f, 0.82f), 3.5f, 4.5f);
-            RTLight("OnBed1", new Vector3(Bed1.center.x, 2.5f, Bed1.center.y), new Color(1f, 0.94f, 0.86f), 3.5f, 5f);
-            RTLight("OnBed2", new Vector3(Bed2.center.x, 2.5f, Bed2.center.y), new Color(1f, 0.94f, 0.86f), 3.5f, 5f);
-            RTLight("OnBath", new Vector3(Bath.center.x, 2.5f, Bath.center.y), new Color(0.95f, 0.96f, 0.9f), 2.5f, 3.5f);
-            var fill = RTLight("OnFill", new Vector3(0f, 2.7f, 0f), new Color(0.95f, 0.93f, 0.88f), 0.4f, 0f);
+            RTLight("OnLiving", new Vector3(0f, 2.5f, -3.2f), new Color(1f, 0.94f, 0.84f), 12f, 8f);
+            RTLight("OnLiving2", new Vector3(0f, 2.4f, -1.6f), new Color(1f, 0.93f, 0.82f), 7f, 6f);
+            RTLight("OnHall", new Vector3(0f, 2.5f, 1.2f), new Color(1f, 0.92f, 0.8f), 6f, 4.5f);
+            RTLight("OnHall2", new Vector3(0f, 2.5f, 4.2f), new Color(1f, 0.92f, 0.8f), 6f, 4.5f);
+            RTLight("OnKitchen", new Vector3(1.7f, 2.5f, 3.6f), new Color(1f, 0.93f, 0.82f), 6f, 4.5f);
+            RTLight("OnBed1", new Vector3(Bed1.center.x, 2.5f, Bed1.center.y), new Color(1f, 0.94f, 0.86f), 6f, 5f);
+            RTLight("OnBed2", new Vector3(Bed2.center.x, 2.5f, Bed2.center.y), new Color(1f, 0.94f, 0.86f), 6f, 5f);
+            RTLight("OnBath", new Vector3(Bath.center.x, 2.5f, Bath.center.y), new Color(0.95f, 0.96f, 0.9f), 4f, 3.5f);
+            var fill = RTLight("OnFill", new Vector3(0f, 2.7f, 0f), new Color(0.95f, 0.93f, 0.88f), 0.5f, 0f);
             fill.type = LightType.Directional;
             fill.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
 
@@ -870,6 +905,11 @@ namespace Ridehli.EditorTools
         static Light BakedPoint(string name, Vector3 position, Color color, float intensity, float range)
         {
             return LightOf(lightsBaked, name, LightType.Point, position, Vector3.zero, color, intensity, range, 0f, LightmapBakeType.Baked, LightShadows.Soft);
+        }
+
+        static Light BakedFill(string name, Vector3 position, Color color, float intensity, float range)
+        {
+            return LightOf(lightsBaked, name, LightType.Point, position, Vector3.zero, color, intensity, range, 0f, LightmapBakeType.Baked, LightShadows.None);
         }
 
         static Light BakedSpot(string name, Vector3 position, Vector3 euler, Color color, float intensity, float range, float angle)
@@ -955,10 +995,10 @@ namespace Ridehli.EditorTools
             torchGo.transform.localPosition = new Vector3(0.2f, -0.15f, 0f);
             var torch = torchGo.AddComponent<Light>();
             torch.type = LightType.Spot;
-            torch.spotAngle = 42f;
-            torch.innerSpotAngle = 15f;
-            torch.range = 16f;
-            torch.intensity = 9f;
+            torch.spotAngle = 46f;
+            torch.innerSpotAngle = 20f;
+            torch.range = 18f;
+            torch.intensity = 22f;
             torch.color = new Color(1f, 0.9f, 0.74f);
             torch.shadows = LightShadows.Hard;
             torch.shadowStrength = 0.9f;
@@ -1003,8 +1043,6 @@ namespace Ridehli.EditorTools
         static Texture2D EnsureCookie()
         {
             const string path = TexFolder + "/TorchCookie.png";
-            var existing = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
-            if (existing != null) return existing;
             const int size = 256;
             var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
             for (int y = 0; y < size; y++)
@@ -1013,9 +1051,11 @@ namespace Ridehli.EditorTools
                     float dx = (x - size * 0.5f) / (size * 0.5f);
                     float dy = (y - size * 0.5f) / (size * 0.5f);
                     float r = Mathf.Sqrt(dx * dx + dy * dy);
-                    float v = Mathf.Clamp01(1f - r * r * 0.9f);
-                    v *= 0.82f + 0.18f * Mathf.Cos(r * 26f);
-                    if (r > 1f) v = 0f;
+                    // Soft reflector falloff: bright core, no hard rim, faint rings from the bezel.
+                    float v = Mathf.Clamp01(1f - r * r * 1.06f);
+                    v = v * v * (3f - 2f * v);
+                    v *= 0.93f + 0.07f * Mathf.Cos(r * 9f);
+                    if (r > 0.985f) v = 0f;
                     texture.SetPixel(x, y, new Color(v, v, v, 1f));
                 }
             texture.Apply();
@@ -1040,8 +1080,8 @@ namespace Ridehli.EditorTools
             go.transform.SetParent(entityRoot, false);
             go.transform.localPosition = new Vector3(-1.6f, 0f, 3.4f);
             var agent = go.AddComponent<NavMeshAgent>();
-            agent.radius = 0.3f;
-            agent.height = 2.0f;
+            agent.radius = 0.28f;
+            agent.height = 2.3f;
             agent.baseOffset = 0f;
             agent.speed = 0.95f;
             agent.angularSpeed = 240f;
@@ -1053,21 +1093,170 @@ namespace Ridehli.EditorTools
             visual.transform.SetParent(go.transform, false);
             var bodyRoot = new GameObject("BodyRoot");
             bodyRoot.transform.SetParent(visual.transform, false);
-            Cyl(bodyRoot.transform, "Torso", new Vector3(0f, 1.05f, 0f), Vector3.zero, 0.17f, 2.05f, 12, mats.PlasticDark, 1f, false, false);
+
+            Material skin = Lit("EntitySkin", null, new Color(0.60f, 0.58f, 0.55f), 0.18f, 0f);
+            Material skinDeep = Lit("EntitySkinDeep", null, new Color(0.42f, 0.41f, 0.39f), 0.14f, 0f);
+            Material hair = Lit("EntityHair", null, new Color(0.014f, 0.013f, 0.016f), 0.32f, 0f);
+            Material drape = Lit("EntityDrape", FlatSpikeAssets.LoadTexture("Fabric066"), new Color(0.30f, 0.21f, 0.16f), 0.05f, 0f);
+
+            // Too tall, too thin: 2.3 m, shoulders barely wider than the head.
+            Cyl(bodyRoot.transform, "Pelvis", new Vector3(0f, 1.02f, 0f), Vector3.zero, 0.11f, 0.16f, 10, skinDeep, 2f, false, false);
+            var torso = Cyl(bodyRoot.transform, "Torso", new Vector3(0f, 1.34f, 0f), Vector3.zero, 0.105f, 0.62f, 12, skin, 2f, false, false);
+            torso.transform.localScale = new Vector3(1.18f, 1f, 0.72f);
+            for (int i = 0; i < 4; i++)
+                Cyl(bodyRoot.transform, "Rib" + i, new Vector3(0f, 1.14f + i * 0.1f, 0f), Vector3.zero, 0.108f, 0.012f, 12, skinDeep, 2f, false, false)
+                    .transform.localScale = new Vector3(1.2f, 1f, 0.75f);
+            Limb(bodyRoot.transform, "Collar", new Vector3(-0.185f, 1.63f, 0f), new Vector3(0.185f, 1.63f, 0f), 0.032f, skin);
+            Limb(bodyRoot.transform, "Neck", new Vector3(0f, 1.62f, 0f), new Vector3(0f, 1.98f, 0f), 0.033f, skin);
+            var skull = Ball(bodyRoot.transform, "Skull", new Vector3(0f, 2.1f, 0f), 0.105f, skin);
+            skull.transform.localScale = new Vector3(0.92f, 1.22f, 1f);
+
+            // Long black hair hanging over the whole face, down past the collarbones.
+            var cap = Ball(bodyRoot.transform, "HairCap", new Vector3(0f, 2.1f, -0.012f), 0.123f, hair);
+            cap.transform.localScale = new Vector3(1f, 1.02f, 1.06f);
+            for (int i = 0; i < 5; i++)
+            {
+                float x = -0.056f + i * 0.028f;
+                var strand = Box(bodyRoot.transform, "Hair" + i, new Vector3(x, 1.95f + (i % 2) * 0.02f, 0.088f),
+                    new Vector3(0.028f, 0.62f + (i % 3) * 0.05f, 0.012f), hair, 4f, false, false);
+                strand.transform.localRotation = Quaternion.Euler(3f, 0f, (i - 2f) * 1.6f);
+            }
+            for (int side = -1; side <= 1; side += 2)
+            {
+                var sideHair = Box(bodyRoot.transform, "HairSide" + (side < 0 ? "L" : "R"),
+                    new Vector3(side * 0.105f, 1.94f, 0.02f), new Vector3(0.03f, 0.6f, 0.16f), hair, 4f, false, false);
+                sideHair.transform.localRotation = Quaternion.Euler(0f, 0f, side * 4f);
+            }
+
+            // Sari-like drape: long skirt to the ankles, a sash, and a pallu down one side.
+            var skirt = Cyl(bodyRoot.transform, "Skirt", new Vector3(0f, 0.52f, 0f), Vector3.zero, 0.18f, 0.86f, 12, drape, 1.5f, false, false);
+            skirt.transform.localScale = new Vector3(1f, 1f, 0.82f);
+            Cyl(bodyRoot.transform, "Sash", new Vector3(0f, 0.98f, 0f), Vector3.zero, 0.13f, 0.1f, 12, drape, 1.5f, false, false)
+                .transform.localScale = new Vector3(1.05f, 1f, 0.82f);
+            var pallu = Box(bodyRoot.transform, "Pallu", new Vector3(-0.12f, 1.3f, 0.085f), new Vector3(0.13f, 0.56f, 0.012f), drape, 2f, false, false);
+            pallu.transform.localRotation = Quaternion.Euler(0f, 0f, -5f);
+
+            // Long arms that hang past the knees, backward-bent knees.
+            for (int side = -1; side <= 1; side += 2)
+            {
+                string s = side < 0 ? "L" : "R";
+                Limb(bodyRoot.transform, "UpperArm" + s, new Vector3(side * 0.195f, 1.62f, 0f), new Vector3(side * 0.245f, 1.16f, 0.01f), 0.028f, skin);
+                Limb(bodyRoot.transform, "Forearm" + s, new Vector3(side * 0.245f, 1.16f, 0.01f), new Vector3(side * 0.23f, 0.7f, 0.03f), 0.024f, skin);
+                Ball(bodyRoot.transform, "Hand" + s, new Vector3(side * 0.23f, 0.66f, 0.03f), 0.036f, skin);
+                Limb(bodyRoot.transform, "Thigh" + s, new Vector3(side * 0.085f, 0.98f, 0f), new Vector3(side * 0.1f, 0.52f, -0.07f), 0.045f, skin);
+                Limb(bodyRoot.transform, "Shin" + s, new Vector3(side * 0.1f, 0.52f, -0.07f), new Vector3(side * 0.1f, 0.06f, 0.02f), 0.034f, skin);
+                Box(bodyRoot.transform, "Foot" + s, new Vector3(side * 0.1f, 0.03f, 0.1f), new Vector3(0.085f, 0.05f, 0.22f), skinDeep, 3f, false, false);
+            }
+
+            // Head pivot for the jerky turn.
             var headRoot = new GameObject("HeadRoot");
             headRoot.transform.SetParent(bodyRoot.transform, false);
-            headRoot.transform.localPosition = new Vector3(0f, 2.16f, 0f);
-            Box(headRoot.transform, "Skull", Vector3.zero, new Vector3(0.26f, 0.3f, 0.24f), mats.PlasticDark, 1f, false, false);
-            var cloth = Box(headRoot.transform, "Cloth", new Vector3(0f, 0.12f, 0f), new Vector3(0.44f, 0.5f, 0.4f), mats.Curtain, 1.2f, false, false);
-            cloth.transform.localRotation = Quaternion.Euler(6f, 0f, 7f);
-            Box(bodyRoot.transform, "ArmL", new Vector3(-0.24f, 1.15f, 0.02f), new Vector3(0.07f, 1.3f, 0.07f), mats.PlasticDark, 1f, false, false);
-            Box(bodyRoot.transform, "ArmR", new Vector3(0.24f, 1.15f, 0.02f), new Vector3(0.07f, 1.3f, 0.07f), mats.PlasticDark, 1f, false, false);
+            headRoot.transform.localPosition = new Vector3(0f, 1.94f, 0f);
+            foreach (string part in new[] { "Skull", "HairCap", "Hair0", "Hair1", "Hair2", "Hair3", "Hair4", "HairSideL", "HairSideR" })
+            {
+                Transform t = bodyRoot.transform.Find(part);
+                if (t != null) t.SetParent(headRoot.transform, true);
+            }
+
+            // A faint cold rim light so the torch finds a shape and not a smear.
+            var rim = new GameObject("RimLight");
+            rim.transform.SetParent(visual.transform, false);
+            rim.transform.localPosition = new Vector3(0f, 1.52f, -0.45f);
+            var rimLight = rim.AddComponent<Light>();
+            rimLight.type = LightType.Point;
+            rimLight.color = new Color(0.52f, 0.65f, 1f);
+            rimLight.intensity = 0.45f;
+            rimLight.range = 1.7f;
+            rimLight.shadows = LightShadows.None;
+            rimLight.lightmapBakeType = LightmapBakeType.Realtime;
 
             var entity = go.AddComponent<RiEntity>();
             entity.agent = agent;
             entity.head = headRoot.transform;
             entity.visualRoot = visual.transform;
             entity.game = game;
+        }
+
+        static GameObject Ball(Transform parent, string name, Vector3 center, float radius, Material material)
+        {
+            return SphereMeshObject(parent, name, center, radius, material);
+        }
+
+        static GameObject Limb(Transform parent, string name, Vector3 from, Vector3 to, float radius, Material material)
+        {
+            Vector3 dir = to - from;
+            var go = Cyl(parent, name, (from + to) * 0.5f, Vector3.zero, radius, Mathf.Max(0.02f, dir.magnitude), 8, material, 2f, false, false);
+            go.transform.localRotation = Quaternion.FromToRotation(Vector3.up, dir.normalized);
+            return go;
+        }
+
+        static GameObject SphereMeshObject(Transform parent, string name, Vector3 center, float radius, Material material)
+        {
+            var mesh = SphereMesh(name, radius, 12, 8);
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = center;
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var renderer = go.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.lightProbeUsage = LightProbeUsage.BlendProbes;
+            return go;
+        }
+
+        static Mesh SphereMesh(string name, float radius, int segments, int rings)
+        {
+            var mesh = NewMesh(name);
+            var verts = new List<Vector3>();
+            var norms = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var tris = new List<int>();
+            for (int r = 0; r <= rings; r++)
+            {
+                float v = r / (float)rings;
+                float phi = v * Mathf.PI;
+                for (int s = 0; s <= segments; s++)
+                {
+                    float u = s / (float)segments;
+                    float theta = u * Mathf.PI * 2f;
+                    Vector3 n = new Vector3(Mathf.Sin(phi) * Mathf.Cos(theta), Mathf.Cos(phi), Mathf.Sin(phi) * Mathf.Sin(theta));
+                    verts.Add(n * radius);
+                    norms.Add(n);
+                    uvs.Add(new Vector2(u, 1f - v));
+                }
+            }
+            for (int r = 0; r < rings; r++)
+            {
+                for (int s = 0; s < segments; s++)
+                {
+                    int i0 = r * (segments + 1) + s;
+                    int i1 = i0 + 1;
+                    int i2 = i0 + segments + 1;
+                    int i3 = i2 + 1;
+                    tris.Add(i0); tris.Add(i1); tris.Add(i2);
+                    tris.Add(i1); tris.Add(i3); tris.Add(i2);
+                }
+            }
+            // Pick the winding whose geometric normal agrees with the outward vertex normal.
+            Vector3 a = verts[tris[0]], b = verts[tris[1]], c = verts[tris[2]];
+            if (Vector3.Dot(Vector3.Cross(b - a, c - a), norms[tris[0]]) < 0f)
+            {
+                for (int i = 0; i < tris.Count; i += 3)
+                {
+                    int t = tris[i + 1];
+                    tris[i + 1] = tris[i + 2];
+                    tris[i + 2] = t;
+                }
+            }
+            mesh.SetVertices(verts);
+            mesh.SetNormals(norms);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateTangents();
+            var uv2 = new Vector2[verts.Count];
+            for (int i = 0; i < uv2.Length; i++) uv2[i] = new Vector2((i % 64) / 64f, (i / 64) / 64f);
+            mesh.SetUVs(1, uv2);
+            mesh.UploadMeshData(false);
+            return mesh;
         }
 
         static void BuildSystems()
@@ -1111,6 +1300,7 @@ namespace Ridehli.EditorTools
 
         static void BuildNavMesh()
         {
+            SetNavMeshAgentSize();
             var go = new GameObject("NavMesh");
             go.transform.SetParent(systems, false);
             var surface = go.AddComponent<NavMeshSurface>();
@@ -1119,6 +1309,42 @@ namespace Ridehli.EditorTools
             surface.layerMask = ~(1 << 8);
             surface.BuildNavMesh();
             Debug.Log("Flat: navmesh baked, polygons=" + (NavMesh.CalculateTriangulation().indices.Length / 3));
+            CheckPath("living to main door", new Vector3(0f, 0f, -2.0f), new Vector3(-0.1f, 0f, 4.9f));
+            CheckPath("hall to bedroom 1", new Vector3(0f, 0f, 0.6f), new Vector3(-2.2f, 0f, 0.6f));
+            CheckPath("hall to kitchen", new Vector3(0f, 0f, 3.4f), new Vector3(2.2f, 0f, 4.2f));
+        }
+
+        /// <summary>The corridor is 1.1 m wide; the default 0.5 m bake radius would erase it.</summary>
+        static void SetNavMeshAgentSize()
+        {
+            var assets = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/NavMeshAreas.asset");
+            if (assets == null || assets.Length == 0) { Debug.LogWarning("Flat: NavMeshAreas.asset missing"); return; }
+            var so = new SerializedObject(assets[0]);
+            var wanted = new Dictionary<string, float>
+            {
+                { "agentRadius", 0.22f }, { "agentHeight", 1.85f }, { "agentClimb", 0.3f }, { "agentSlope", 45f }
+            };
+            int changed = 0;
+            var iterator = so.GetIterator();
+            while (iterator.NextVisible(true))
+            {
+                float value;
+                if (!wanted.TryGetValue(iterator.name, out value)) continue;
+                iterator.floatValue = value;
+                changed++;
+            }
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(assets[0]);
+            Debug.Log("Flat: navmesh agent settings changed=" + changed + " radius=0.22 height=1.85");
+        }
+
+        static void CheckPath(string label, Vector3 from, Vector3 to)
+        {
+            var path = new NavMeshPath();
+            bool found = NavMesh.CalculatePath(from, to, NavMesh.AllAreas, path);
+            bool complete = found && path.status == NavMeshPathStatus.PathComplete;
+            Debug.Log((complete ? "Flat: navmesh path OK " : "Flat: navmesh path BLOCKED ") + label +
+                " status=" + path.status + " corners=" + path.corners.Length);
         }
 
         static LightingSettings MakeLightingSettings()
