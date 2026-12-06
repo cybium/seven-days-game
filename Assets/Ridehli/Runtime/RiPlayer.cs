@@ -1,3 +1,4 @@
+using Ridehli.Core;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -87,36 +88,9 @@ namespace Ridehli
             if (Application.isEditor || Application.platform == RuntimePlatform.WindowsPlayer) DesktopInput();
             TouchInput();
 
-            float dt = Mathf.Min(Time.deltaTime, 0.05f);
             Vector2 move = DesktopMoveAxis() + StickAxis();
             if (move.sqrMagnitude > 1f) move.Normalize();
-
-            bool sprinting = !SneakOn && move.magnitude > 0.88f;
-            float speed = hiddenIn ? 0f : (SneakOn ? sneakSpeed : (sprinting ? sprintSpeed : walkSpeed));
-
-            if (!hiddenIn)
-            {
-                Vector3 planar = transform.right * move.x + transform.forward * move.y;
-                if (controller.isGrounded && vertical < 0f) vertical = -1f;
-                else vertical += Physics.gravity.y * dt;
-                controller.Move((planar * speed + Vector3.up * vertical) * dt);
-
-                float travelled = planar.magnitude * speed * dt;
-                if (travelled > 0.001f)
-                {
-                    stride += travelled;
-                    if (stride >= 0.62f)
-                    {
-                        stride = 0f;
-                        float loudness = SneakOn ? 0.2f : (sprinting ? 0.9f : 0.5f);
-                        if (game != null) game.PlayerStepped(loudness, sprinting);
-                    }
-                }
-            }
-            else
-            {
-                transform.position = hideAnchor - new Vector3(0f, 1.62f, 0f) + Vector3.up * 0.02f;
-            }
+            if (hiddenIn) move = Vector2.zero;
 
             transform.rotation = Quaternion.Euler(0f, yaw, 0f);
             if (head != null) head.localRotation = Quaternion.Euler(pitch, 0f, 0f);
@@ -127,6 +101,43 @@ namespace Ridehli
                 if (Input.GetKeyDown(KeyCode.T)) ToggleTorch();
                 if (Input.GetKeyDown(KeyCode.C)) ToggleSneak();
                 if (Input.GetKeyDown(KeyCode.Q)) game.LeaveHide();
+                // Input becomes an intent; RiAuthority moves the body at its fixed step. Even in
+                // solo the body is host-driven, which is the seam Netcode will use for clients.
+                game.SubmitPlayerIntent(new PlayerIntent(move.x, move.y, SneakOn, TorchOn, false, null));
+            }
+        }
+
+        /// <summary>
+        /// Host-applied movement for one fixed step. Called by RiAuthority through RiGame, never
+        /// from input code, so a networked client can predict with the same function.
+        /// </summary>
+        public void ApplyMove(Vector2 move, float dt)
+        {
+            if (dt <= 0f) return;
+            if (hiddenIn)
+            {
+                transform.position = hideAnchor - new Vector3(0f, 1.62f, 0f) + Vector3.up * 0.02f;
+                return;
+            }
+            if (move.sqrMagnitude > 1f) move.Normalize();
+
+            bool sprinting = !SneakOn && move.magnitude > 0.88f;
+            float speed = SneakOn ? sneakSpeed : (sprinting ? sprintSpeed : walkSpeed);
+            Vector3 planar = transform.right * move.x + transform.forward * move.y;
+            if (controller.isGrounded && vertical < 0f) vertical = -1f;
+            else vertical += Physics.gravity.y * dt;
+            controller.Move((planar * speed + Vector3.up * vertical) * dt);
+
+            float travelled = planar.magnitude * speed * dt;
+            if (travelled > 0.001f)
+            {
+                stride += travelled;
+                if (stride >= 0.62f)
+                {
+                    stride = 0f;
+                    float loudness = SneakOn ? 0.2f : (sprinting ? 0.9f : 0.5f);
+                    if (game != null) game.PlayerStepped(loudness, sprinting);
+                }
             }
         }
 
@@ -252,8 +263,15 @@ namespace Ridehli
 
         public void ToggleSneak()
         {
-            SneakOn = !SneakOn;
-            if (game != null) game.Hud.RefreshSneak(SneakOn);
+            SetSneak(!SneakOn);
+        }
+
+        /// <summary>Idempotent state setter the host uses; the toggle path goes through here too.</summary>
+        public void SetSneak(bool on)
+        {
+            if (SneakOn == on) return;
+            SneakOn = on;
+            if (game != null && game.Hud != null) game.Hud.RefreshSneak(SneakOn);
         }
 
         public void EnterHide(Vector3 anchor, float faceYaw)

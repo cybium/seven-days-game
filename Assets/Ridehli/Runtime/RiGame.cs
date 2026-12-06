@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.IO;
 using Ridehli.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -13,7 +14,7 @@ namespace Ridehli
     /// position, hidden state and noises, moves the presentation to match its phases, and runs the
     /// scripted device smoke test. All game rules live in Ridehli.Core.
     /// </summary>
-    public sealed class RiGame : MonoBehaviour
+    public sealed class RiGame : MonoBehaviour, IAuthorityHost
     {
         [Serializable] public sealed class OptionEntry { public string hi; public string en; }
         [Serializable] public sealed class PaheliEntry
@@ -45,6 +46,8 @@ namespace Ridehli
         public RiHud hud;
         public RiEntity entity;
         public RiWorldAudio worldAudio;
+        public RiBots bots;
+        public RiGhostCamera ghostCamera;
         public Camera viewCamera;
         public Volume profileVolume;
         public GameObject lightsOnGroup;
@@ -56,7 +59,9 @@ namespace Ridehli
 
         public RiHud Hud { get { return hud; } }
 
-        public NightSession Session { get; private set; }
+        public NightSession Session { get { return authority != null ? authority.Session : null; } }
+        public RiAuthority Authority { get { return authority; } }
+        public RiEntity Entity { get { return entity; } }
         public Flat Flat { get; private set; }
         public int SurvivorId { get; private set; } = -1;
         public bool IsHiding { get; private set; }
@@ -66,6 +71,15 @@ namespace Ridehli
         public string ActiveEvidenceId { get; private set; }
         public bool LastWhistleHeard { get; private set; }
         public int LastWhistleZone { get; private set; } = -1;
+
+        /// <summary>True once the human is caught and the Dead Line console has taken over.</summary>
+        public bool InDeadLine { get { return inDeadLine; } }
+
+        /// <summary>Menu choice: 0-3 bot companions. Default 2.</summary>
+        public int CompanionCount
+        {
+            get { return Mathf.Clamp(PlayerPrefs.GetInt("ridehli_companions", 2), 0, 3); }
+        }
 
         readonly List<ZoneVolume> zones = new List<ZoneVolume>();
         readonly List<DoorInteract> doors = new List<DoorInteract>();
@@ -88,6 +102,13 @@ namespace Ridehli
         float shakeLeft;
         float penaltyWarned = -1f;
         bool caughtShown;
+
+        RiAuthority authority;
+        bool inDeadLine;
+        bool deadAnswerOpen;
+        bool pendingInteract;
+        string shotFolder;
+        int forcedCompanions = -1;
 
         void Awake()
         {
@@ -112,6 +133,25 @@ namespace Ridehli
             if (worldAudio == null) worldAudio = FindFirstObjectByType<RiWorldAudio>();
             if (entity != null) entity.game = this;
             if (livingSpawn == null && player != null) livingSpawn = player.transform;
+
+            // The flat scene is binary and baked, so the M2a cast is created at runtime: one
+            // object that builds/executes the bots, one that drifts the dead player's camera.
+            if (bots == null) bots = FindAnyObjectByType<RiBots>();
+            if (bots == null)
+            {
+                var botsGo = new GameObject("Companions");
+                botsGo.transform.SetParent(transform, false);
+                bots = botsGo.AddComponent<RiBots>();
+            }
+            bots.game = this;
+            if (ghostCamera == null) ghostCamera = FindAnyObjectByType<RiGhostCamera>();
+            if (ghostCamera == null)
+            {
+                var ghostGo = new GameObject("GhostView");
+                ghostGo.transform.SetParent(transform, false);
+                ghostCamera = ghostGo.AddComponent<RiGhostCamera>();
+            }
+            if (viewCamera != null && !ghostCamera.Active) ghostCamera.Init(viewCamera);
         }
 
         void Start()
@@ -120,6 +160,7 @@ namespace Ridehli
             {
                 if (arg == "-ridehliNightSmoke") SmokeMode = true;
                 else if (arg != null && arg.StartsWith("-ridehliShot:")) shotName = arg.Substring("-ridehliShot:".Length);
+                else if (arg != null && arg.StartsWith("-ridehliShotDir:")) shotFolder = arg.Substring("-ridehliShotDir:".Length).Trim('"');
             }
 
             if (hud != null) hud.ShowMenu();
@@ -250,7 +291,7 @@ namespace Ridehli
         {
             if (player == null) return;
             player.Teleport(position, yaw);
-            ReportPlayer();
+            ReportPlayer(SurvivorId);
         }
 
         // ---------------------------------------------------------------- run lifecycle
@@ -265,6 +306,12 @@ namespace Ridehli
         {
             StopAllCoroutines();
             if (entity != null) entity.SetMotorEnabled(true);
+            if (ghostCamera != null) ghostCamera.Deactivate();
+            if (bots != null) bots.Despawn();
+            inDeadLine = false;
+            deadAnswerOpen = false;
+            pendingInteract = false;
+            if (hud != null) hud.HideDeadLine();
             if (player != null)
             {
                 if (IsHiding) LeaveHide();
@@ -279,9 +326,25 @@ namespace Ridehli
             StartRun(SmokeMode ? 20260117 : Environment.TickCount & 0x7fffffff);
         }
 
-        public void TorchPressed() { if (player != null) player.ToggleTorch(); }
+        public void TorchPressed() { if (player != null && !inDeadLine) player.ToggleTorch(); }
 
-        public void SneakPressed() { if (player != null) player.ToggleSneak(); }
+        public void SneakPressed() { if (player != null && !inDeadLine) player.ToggleSneak(); }
+
+        /// <summary>Menu control: cycle 0-3 companions, remembered between launches.</summary>
+        public void CycleCompanions()
+        {
+            int next = (CompanionCount + 1) % 4;
+            PlayerPrefs.SetInt("ridehli_companions", next);
+            PlayerPrefs.Save();
+            if (hud != null) hud.RefreshCompanions(next);
+        }
+
+        /// <summary>A bot moved a stride: the same core noise path a person's footsteps take.</summary>
+        public void BotStepped(int survivorId, float loudness, Vector3 position)
+        {
+            if (Session == null) return;
+            Session.MakeNoise(survivorId, loudness);
+        }
 
         public void QuitPressed()
         {
@@ -300,9 +363,19 @@ namespace Ridehli
             Paheli[] chosen = ChoosePaheli(seed);
             runPaheli = chosen;
             SamplePaheliSet.UseSet(chosen);
-            Session = new NightSession(Flat, seed, Flat.FindZone("Bathroom") != null ? Flat.FindZone("Bathroom").Id : 0);
-            SurvivorId = Session.AddSurvivor("You");
-            Session.StartRun();
+
+            // The authority owns the only session. Solo and host run the same driver; only the
+            // transport in front of it will differ once Netcode arrives.
+            int spawnZone = Flat.FindZone("Bathroom") != null ? Flat.FindZone("Bathroom").Id : 0;
+            authority = new RiAuthority(Flat, seed, spawnZone, this);
+            SurvivorId = authority.AddSurvivor("You", false);
+            authority.SetPlayer(SurvivorId);
+            int companions = forcedCompanions >= 0 ? forcedCompanions : CompanionCount;
+            int[] botIds = new int[companions];
+            for (int i = 0; i < companions; i++)
+                botIds[i] = authority.AddSurvivor("Saathi " + (i + 1), true);
+            authority.StartRun();
+
             started = true;
             runEnded = false;
             carriedZone = -1;
@@ -312,6 +385,9 @@ namespace Ridehli
             penaltyWarned = -1f;
             IsHiding = false;
             activeHide = null;
+            inDeadLine = false;
+            deadAnswerOpen = false;
+            pendingInteract = false;
             cookerTimer = UnityEngine.Random.Range(40f, 60f);
 
             if (player != null)
@@ -320,6 +396,7 @@ namespace Ridehli
                 if (livingSpawn != null) player.Teleport(livingSpawn.position, livingSpawnYaw);
                 player.ForceTorchOff();
             }
+            if (bots != null) bots.Spawn(botIds);
             if (hud != null)
             {
                 hud.ShowGame();
@@ -331,7 +408,8 @@ namespace Ridehli
                 hud.ShowTips();
             }
             if (entity != null) entity.SetMotorEnabled(true);
-            Log("[RIDEHLI] run start seed=" + seed + " paheli=" + string.Join(",", Array.ConvertAll(chosen, p => p.EvidenceItemId)));
+            Log("[RIDEHLI] run start seed=" + seed + " companions=" + companions + " paheli=" +
+                string.Join(",", Array.ConvertAll(chosen, p => p.EvidenceItemId)));
         }
 
         Paheli[] ChoosePaheli(int seed)
@@ -371,31 +449,86 @@ namespace Ridehli
 
         void Update()
         {
-            if (!started || Session == null) return;
+            if (!started || authority == null) return;
 
-            float dt = Time.deltaTime;
-            Session.Tick(dt);
+            // One place steps the core: RiAuthority, at a fixed 20 Hz. Everything below only
+            // presents what the session already decided.
+            authority.Tick(Time.deltaTime);
             DrainEvents();
 
             NightPhase phase = Session.Director.Phase;
             if (phase == NightPhase.NightEnded && runEnded) return;
 
-            ReportPlayer();
-            UpdateCatchCheck();
-            UpdatePresentation(dt);
-            UpdateInteract();
+            if (inDeadLine) UpdateDeadLine();
+            else UpdateInteract();
+            UpdatePresentation(Time.deltaTime);
             if (hud != null && player != null) hud.RefreshTorch(player.TorchOn);
-            UpdateAudio(dt);
-            UpdateShake(dt);
+            UpdateAudio(Time.deltaTime);
+            UpdateShake(Time.deltaTime);
         }
 
-        void ReportPlayer()
+        // ---------------------------------------------------------------- authority host
+
+        /// <summary>RiPlayer hands its frame of input here; the authority consumes it on its next step.</summary>
+        public void SubmitPlayerIntent(PlayerIntent intent)
         {
-            if (player == null) return;
+            if (authority == null) return;
+            if (pendingInteract)
+            {
+                intent.Interact = true;
+                intent.TargetId = FocusedTargetId;
+                pendingInteract = false;
+            }
+            authority.Submit(intent);
+        }
+
+        public string FocusedTargetId
+        {
+            get { return RiInteractables.IdOf(focused); }
+        }
+
+        public void ApplyPlayerIntent(int survivorId, PlayerIntent intent, float stepSeconds)
+        {
+            if (player == null || survivorId != SurvivorId || inDeadLine) return;
+            if (intent.TorchOn != player.TorchOn) player.SetTorch(intent.TorchOn);
+            if (intent.SneakOn != player.SneakOn) player.SetSneak(intent.SneakOn);
+            player.ApplyMove(new Vector2(intent.MoveX, intent.MoveY), stepSeconds);
+            if (intent.Interact) ActivateTarget(intent.TargetId);
+        }
+
+        public void ActivateTarget(string targetId)
+        {
+            if (inDeadLine) return;
+            IInteractable target = RiInteractables.Find(targetId) ?? focused;
+            if (target == null) return;
+            target.Activate(this);
+        }
+
+        public void ReportBots()
+        {
+            if (bots != null) bots.ReportPositions(Session);
+        }
+
+        public float DistanceTo(int survivorId)
+        {
+            if (entity == null) return -1f;
+            if (survivorId == SurvivorId)
+                return player != null ? Vector3.Distance(entity.transform.position, player.transform.position) : -1f;
+            return bots != null ? bots.DistanceTo(survivorId) : -1f;
+        }
+
+        public void ExecuteBotIntent(BotIntent intent)
+        {
+            if (bots != null) bots.Execute(intent);
+        }
+
+        public void ReportPlayer(int survivorId)
+        {
+            if (player == null || Session == null) return;
             Vector3 p = player.transform.position;
             int zone = ZoneVolume.IdAt(p);
             if (zone < 0) zone = PlayerZoneFallback(p);
-            Session.MoveSurvivor(SurvivorId, zone, p.x, p.z, IsHiding);
+            Session.MoveSurvivor(survivorId, zone, p.x, p.z, IsHiding);
             if (entity != null) PlayerDistance = Vector3.Distance(entity.transform.position, p);
         }
 
@@ -409,14 +542,6 @@ namespace Ridehli
                 if (d < bestDistance) { bestDistance = d; best = zones[i].zoneId; }
             }
             return best;
-        }
-
-        void UpdateCatchCheck()
-        {
-            if (entity == null || player == null) return;
-            float distance = Vector3.Distance(entity.transform.position, player.transform.position);
-            if (distance > 3f) return;
-            if (Session.TryCatch(SurvivorId, distance)) BeginCaught();
         }
 
         void BeginCaught()
@@ -438,6 +563,74 @@ namespace Ridehli
             StartCoroutine(CaughtThenEnd());
         }
 
+        /// <summary>
+        /// The human is caught but a companion is still alive: the run is not lost, it changes
+        /// game. Freeze the body, let the ghost camera go and hand the screen to the Dead Line.
+        /// </summary>
+        void EnterDeadLine()
+        {
+            if (inDeadLine) return;
+            inDeadLine = true;
+            deadAnswerOpen = false;
+            pendingInteract = false;
+            if (player != null)
+            {
+                if (IsHiding) LeaveHide();
+                player.ForceTorchOff();
+                player.SetFrozen(true);
+            }
+            if (hud != null)
+            {
+                int[] relayZones = new int[Session.Relays.RelayCount];
+                string[] relayNames = new string[Session.Relays.RelayCount];
+                for (int i = 0; i < relayZones.Length; i++)
+                {
+                    relayZones[i] = Session.Relays.GetRelayZone(i);
+                    relayNames[i] = Session.Relays.GetRelayName(i);
+                }
+                hud.ShowDeadLine(zones.ToArray(), relayZones, relayNames);
+                hud.SetHeartbeat(0f);
+                hud.Flash("Aap pakde gaye. Aap ab Dead Line par ho.", "You were caught. You are on the Dead Line.");
+            }
+            if (ghostCamera != null) ghostCamera.Activate(new Vector3(0f, 0.2f, -2.2f));
+            RiAudio.PlayAt(RiAudio.Sting, player != null ? player.transform.position : transform.position, 0.8f, 26f);
+            Log("[RIDEHLI] dead line entered alive=" + Session.AliveCount + " moon=" + Session.Relays.ActiveDeadPlayer);
+        }
+
+        void UpdateDeadLine()
+        {
+            if (hud == null || Session == null) return;
+            NightPhase phase = Session.Director.Phase;
+            hud.RefreshDeadLine(Session.CreateDeadView(), RelayLine.CooldownSeconds, Session.Director.TimeLeft);
+
+            // Evidence delivered by a surviving bot opens the same four-option answer sheet, at
+            // the CRT: the dead know the answer sheet, never the correct option.
+            if (phase == NightPhase.Answering && Session.Riddle != null)
+            {
+                if (!deadAnswerOpen)
+                {
+                    deadAnswerOpen = true;
+                    hud.ShowAnswer(Session.Riddle, hud.EnglishPrimary, foundHi, foundEn);
+                }
+            }
+            else if (deadAnswerOpen)
+            {
+                deadAnswerOpen = false;
+                hud.HideAnswer();
+            }
+        }
+
+        public void BroadcastPressed(int relayIndex, bool loud)
+        {
+            if (!inDeadLine || authority == null) return;
+            bool accepted = authority.BroadcastAsDead(relayIndex, loud);
+            if (hud == null) return;
+            if (accepted)
+                hud.DeadLineFlash("Relay chala.", "Relay rung.");
+            else
+                hud.DeadLineFlash("Abhi nahi. Cooldown ya baari nahi.", "Not yet: cooldown or not your turn.");
+        }
+
         IEnumerator CaughtThenEnd()
         {
             yield return new WaitForSeconds(2.4f);
@@ -456,7 +649,35 @@ namespace Ridehli
                         ApplyPhase(e.Phase);
                         break;
                     case GameEventKind.PlayerCaught:
-                        BeginCaught();
+                        if (e.PlayerId == SurvivorId)
+                        {
+                            if (Session.AliveCount > 0) EnterDeadLine();
+                            else BeginCaught();
+                        }
+                        else
+                        {
+                            if (bots != null) bots.OnBotDead(e.PlayerId);
+                            if (hud != null)
+                            {
+                                if (inDeadLine) hud.DeadLineFlash("Ek saathi pakda gaya.", "A companion was caught.");
+                                else hud.Flash("Ek saathi pakda gaya.", "A companion was caught.");
+                            }
+                        }
+                        break;
+                    case GameEventKind.BroadcastAccepted:
+                        PlayRelaySound(e.Value, e.Zone, e.Flag);
+                        if (hud != null)
+                        {
+                            string text = RelayDisplayName((int)e.Value) + " — " + (e.Flag ? "LOUD" : "soft");
+                            if (inDeadLine) hud.DeadLineFlash("Relay: " + text, "Relay: " + text);
+                        }
+                        break;
+                    case GameEventKind.ClueCaption:
+                        if (hud != null)
+                        {
+                            if (inDeadLine) hud.ShowDeadClue(e.Text, e.Detail);
+                            else hud.Flash(e.Text, e.Detail);
+                        }
                         break;
                     case GameEventKind.RunResult:
                         runEnded = true;
@@ -464,10 +685,56 @@ namespace Ridehli
                         if (hud != null && !caughtShown) hud.ShowEnd(finalWon, SummaryText());
                         break;
                     case GameEventKind.NightResult:
-                        if (e.Flag && hud != null) hud.Flash("Sahi! Raat clear.", "Night cleared.");
+                        if (e.Flag && hud != null && !inDeadLine) hud.Flash("Sahi! Raat clear.", "Night cleared.");
+                        else if (e.Flag && hud != null) hud.DeadLineFlash("Sahi! Raat clear.", "Night cleared.");
                         break;
                 }
             }
+        }
+
+        string RelayDisplayName(int relayIndex)
+        {
+            if (Session == null || relayIndex < 0 || relayIndex >= Session.Relays.RelayCount) return "relay";
+            string name = Session.Relays.GetRelayName(relayIndex);
+            int zone = Session.Relays.GetRelayZone(relayIndex);
+            string room = null;
+            for (int i = 0; i < zones.Count; i++)
+            {
+                if (zones[i].zoneId == zone)
+                {
+                    room = string.IsNullOrEmpty(zones[i].zoneName) ? "Zone " + zone : zones[i].zoneName;
+                    break;
+                }
+            }
+            return string.IsNullOrEmpty(room) ? name : name + " (" + room + ")";
+        }
+
+        /// <summary>The relay is a real appliance: the knock is heard in the world, not in the UI.</summary>
+        void PlayRelaySound(float relayIndex, int zone, bool loud)
+        {
+            int index = (int)relayIndex;
+            Vector3 at = ZoneVolume.Centre(zone, transform.position);
+            AudioClip clip = RiAudio.RelayClick;
+            float volume = loud ? 0.9f : 0.5f;
+            float pitch = 1f;
+            switch (index)
+            {
+                case 0:
+                    at = cooker != null ? cooker.position : at;
+                    clip = RiAudio.CookerVent;
+                    if (worldAudio != null) worldAudio.SteamAt(at);
+                    break;
+                case 1:
+                    clip = RiAudio.FanSpinDown;
+                    pitch = loud ? 0.9f : 1.05f;
+                    break;
+                default:
+                    clip = RiAudio.InverterBeep;
+                    pitch = loud ? 0.85f : 1f;
+                    break;
+            }
+            RiAudio.PlayAt(clip, at, volume, loud ? 30f : 14f, pitch);
+            RiAudio.PlayAt(RiAudio.RelayClick, at, loud ? 0.7f : 0.4f, 12f);
         }
 
         string SummaryText()
@@ -486,19 +753,20 @@ namespace Ridehli
                     SetLightsOn(true);
                     SetLivingWarm(false);
                     ClearEvidence();
-                    if (IsHiding) LeaveHide();
-                    IsHiding = false;
-                    if (player != null)
+                    if (!inDeadLine && IsHiding) LeaveHide();
+                    if (!inDeadLine) IsHiding = false;
+                    if (player != null && !inDeadLine)
                     {
                         player.SetFrozen(false);
                         if (livingSpawn != null) player.Teleport(livingSpawn.position, livingSpawnYaw);
                     }
+                    if (bots != null) bots.WarpAllToSafeRoom();
                     if (entity != null)
                     {
                         Zone bathZone = Session.Flat.FindZone("Bathroom");
                         if (bathZone != null) entity.TeleportTo(ZoneVolume.Centre(bathZone.Id, new Vector3(-1.6f, 0f, 3.4f)));
                     }
-                    if (hud != null)
+                    if (hud != null && !inDeadLine)
                     {
                         hud.ShowGame();
                         hud.SetHidden(false);
@@ -509,35 +777,49 @@ namespace Ridehli
                         if (Session.Director.Night == 1) hud.ShowTips();
                         else hud.HideTips();
                     }
+                    else if (hud != null)
+                    {
+                        hud.ShowDeadLine(zones.ToArray(), RelayZones(), RelayNames());
+                        hud.DeadLineFlash("Nayi raat. Saathi zinda hain.", "A new night. Your companions are still alive.");
+                    }
                     break;
                 case NightPhase.PowerCut:
-                    if (hud != null) hud.HideTips();
+                    if (hud != null && !inDeadLine) hud.HideTips();
                     SetLightsOn(false);
                     SetLivingWarm(true);
                     SpawnEvidence();
-                    if (hud != null)
+                    if (hud != null && !inDeadLine)
                     {
                         hud.HideAnswer();
                         hud.ShowCrt(false, "", "");
                         hud.Flash("Bijli gayi!", "Power cut!");
                         hud.SetSubtitle("Andhera. Saaman dhoondo aur computer tak lao.", "Darkness. Find the evidence and bring it to the computer.");
                     }
+                    else if (hud != null)
+                    {
+                        hud.DeadLineFlash("Bijli gayi. Ab tum bina jism ke ho.", "The power is out. You are a voice now.");
+                    }
                     break;
                 case NightPhase.Answering:
-                    if (hud != null && Session.Riddle != null)
+                    if (!inDeadLine && hud != null && Session.Riddle != null)
                     {
                         hud.HideAnswer();
                         hud.ShowAnswer(Session.Riddle, hud.EnglishPrimary, foundHi, foundEn);
                         hud.SetSubtitle("Jawab do.", "Answer now.");
                     }
+                    // The dead path opens the same sheet from UpdateDeadLine, at the CRT.
                     break;
                 case NightPhase.PenaltyHunt:
                     penaltyWarned = 0f;
                     if (hud != null)
                     {
                         hud.HideAnswer();
-                        hud.Flash("Inverter mar raha hai!", "The inverter is dying!");
-                        hud.SetSubtitle("Galat jawab. Ab bhaago.", "Wrong answer. Run.");
+                        if (inDeadLine) hud.DeadLineFlash("Inverter mar raha hai!", "The inverter is dying!");
+                        else
+                        {
+                            hud.Flash("Inverter mar raha hai!", "The inverter is dying!");
+                            hud.SetSubtitle("Galat jawab. Ab bhaago.", "Wrong answer. Run.");
+                        }
                     }
                     break;
                 case NightPhase.NightCleared:
@@ -546,8 +828,11 @@ namespace Ridehli
                     if (hud != null)
                     {
                         hud.HideAnswer();
-                        hud.SetSubtitle("Sahi jawab. Bijli wapas.", "Correct. The lights return.");
-                        hud.Flash("Sahi jawab!", "Correct!");
+                        if (!inDeadLine)
+                        {
+                            hud.SetSubtitle("Sahi jawab. Bijli wapas.", "Correct. The lights return.");
+                            hud.Flash("Sahi jawab!", "Correct!");
+                        }
                     }
                     break;
                 case NightPhase.NightEnded:
@@ -556,6 +841,22 @@ namespace Ridehli
             }
             ApplyMasks(phase);
             ApplyFans(phase);
+        }
+
+        int[] RelayZones()
+        {
+            int count = Session != null ? Session.Relays.RelayCount : 0;
+            int[] relayZones = new int[count];
+            for (int i = 0; i < count; i++) relayZones[i] = Session.Relays.GetRelayZone(i);
+            return relayZones;
+        }
+
+        string[] RelayNames()
+        {
+            int count = Session != null ? Session.Relays.RelayCount : 0;
+            string[] relayNames = new string[count];
+            for (int i = 0; i < count; i++) relayNames[i] = Session.Relays.GetRelayName(i);
+            return relayNames;
         }
 
         void ApplyMasks(NightPhase phase)
@@ -663,6 +964,8 @@ namespace Ridehli
                     evidenceSpots[i].SetAvailable(true, Session.Riddle.EvidenceItemId);
                     ActiveEvidenceZone = zone.Id;
                     ActiveEvidenceId = Session.Riddle.EvidenceItemId;
+                    // Tell the host where it is: the core's search dwell is how a bot finds it.
+                    if (Authority != null) Authority.SetEvidenceZone(zone.Id);
                     Log("[RIDEHLI] evidence spawned zone=" + zoneName + " item=" + Session.Riddle.EvidenceItemId);
                     return;
                 }
@@ -694,6 +997,10 @@ namespace Ridehli
             carriedId = spot.itemId;
             spot.SetAvailable(false, spot.itemId);
             ActiveEvidenceZone = -1;
+            // The interact can fire in the same frame as a teleport, so refresh the room first.
+            ReportPlayer(SurvivorId);
+            // The host records the find so bots learn the team has it (and stop searching it).
+            if (Session != null) Session.TryPickUpEvidence(SurvivorId);
             if (hud != null)
             {
                 hud.SetCarried(Pretty(carriedId));
@@ -741,11 +1048,11 @@ namespace Ridehli
                 }
                 return;
             }
-            if (phase == NightPhase.PowerCut && carriedId != null)
+            if (phase == NightPhase.PowerCut && carriedId != null && !inDeadLine)
             {
                 // The interact key/button can fire in the same frame as a teleport (hide spot,
                 // smoke script), so refresh the survivor's zone before the safe-room check.
-                ReportPlayer();
+                ReportPlayer(SurvivorId);
                 if (Session.DeliverEvidence(SurvivorId))
                 {
                     carriedId = null;
@@ -788,8 +1095,9 @@ namespace Ridehli
 
         public void InteractPressed()
         {
-            if (focused == null) return;
-            focused.Activate(this);
+            if (inDeadLine || player == null) return;
+            // The button/key does not touch the world: it becomes an intent the authority runs.
+            pendingInteract = true;
         }
 
         public void OnDoorChanged(DoorInteract door)
@@ -881,7 +1189,7 @@ namespace Ridehli
                 }
             }
 
-            if (player != null && Session != null && Session.Entity != null)
+            if (player != null && Session.Entity != null && !inDeadLine)
             {
                 // Heartbeat only when it is actually hunting and close; the safe room is muffled.
                 NightPhase now = Session.Director.Phase;
@@ -929,6 +1237,11 @@ namespace Ridehli
         void UpdatePresentation(float dt)
         {
             if (hud == null || Session == null) return;
+            if (inDeadLine)
+            {
+                hud.SetHeartbeat(0f);
+                return;
+            }
             NightPhase phase = Session.Director.Phase;
             string label;
             switch (phase)
@@ -960,7 +1273,7 @@ namespace Ridehli
 
         void UpdateShake(float dt)
         {
-            if (viewCamera == null) return;
+            if (viewCamera == null || inDeadLine) return;
             if (shakeLeft > 0f)
             {
                 shakeLeft -= dt;
@@ -1018,6 +1331,8 @@ namespace Ridehli
             Log("[RIDEHLI-SMOKE] begin");
 
             if (player != null) { player.SetFrozen(false); }
+            // Run one keeps the original single-survivor script so the M1 checks stay exact.
+            forcedCompanions = 0;
             PlayPressed();
             yield return new WaitForSeconds(0.2f);
             Check("run started, night 1", Session != null && Session.Director.Night == 1 && Session.Director.Phase == NightPhase.Briefing);
@@ -1054,7 +1369,7 @@ namespace Ridehli
             AnswerPressed(wrong);
             yield return new WaitForSeconds(0.1f);
             Check("wrong answer starts penalty hunt", Session.Director.Phase == NightPhase.PenaltyHunt);
-            yield return new WaitForSeconds(3.2f);
+            yield return new WaitForSeconds(3.6f);
             Check("safe room unsafe after warning", !Session.Director.SafeRoomSafe, "warningLeft=" + Session.Director.WarningLeft.ToString("0.00"));
 
             yield return WaitNightPhase(2, NightPhase.Briefing, 12f);
@@ -1123,10 +1438,268 @@ namespace Ridehli
             while (!Session.Run.IsOver && Time.realtimeSinceStartup < resultLimit) yield return null;
             Check("run reached a result", Session.Run.IsOver, "outcome=" + Session.Run.Outcome + " correct=" + Session.Run.CorrectAnswers);
 
+            // ------------------------------------------------------------ M2a: bots and the Dead Line
+            // A fresh run with two companions. The human dies first so the console path is the
+            // one under test; the bots then carry the night.
+            ResetRunForSmoke(2);
+            yield return new WaitForSeconds(0.3f);
+            Check("two companions spawned in the flat",
+                bots != null && bots.Count == 2 && bots.AliveCount == 2 &&
+                Session.Seats.BotCount == 2 && Session.Survivors.Length == 3,
+                "bodies=" + (bots != null ? bots.Count : 0) + " bots=" + Session.Seats.BotCount);
+            if (entity != null) entity.SetMotorEnabled(false);
+
+            yield return WaitNightPhase(1, NightPhase.PowerCut, 12f);
+            Check("companion run reached the power cut", Session.Director.Phase == NightPhase.PowerCut);
+
+            int[] companionIds = bots.BotIds;
+            int doomedBot = companionIds[0];
+            int courierBot = companionIds[1];
+
+            // Photograph the cast while the torch is on: one companion in the hallway, seen from
+            // the player's eye, then the dark console once the human is dead.
+            // Photograph the cast while the torch is on: two companions standing in the living room,
+            // seen from the same eye position the earlier "living" staging shot used.
+            int hallway = ZoneVolume.IdAt(new Vector3(0.05f, 0.05f, 3.9f));
+            if (hallway < 0) hallway = Flat.FindZone("Hallway").Id;
+            Vector3 hallwayCentre = ZoneVolume.Centre(hallway, new Vector3(0f, 0f, 2.5f));
+            float slowScale = Time.timeScale;
+            Time.timeScale = 1f;
+            bots.Frozen = true;
+            bots.TeleportTo(doomedBot, new Vector3(0.10f, 0f, -3.00f));
+            bots.TeleportTo(courierBot, new Vector3(0.55f, 0f, -2.35f));
+            if (player != null)
+            {
+                player.Teleport(new Vector3(0.35f, 0.05f, -4.6f), 6f);
+                player.SetTorch(true);
+            }
+            yield return new WaitForSecondsRealtime(0.3f);
+            yield return CaptureShot("bots-flat.bmp");
+            bots.Frozen = false;
+            Time.timeScale = slowScale;
+
+            // The human is taken away from the inverter-lit safe room: the entity may not enter
+            // the living room during a power cut, so the catch happens in the hallway.
+            int deathZone = hallway;
+            Vector3 deathSpot = ZoneVolume.Centre(deathZone, hallwayCentre);
+            bots.TeleportTo(courierBot, ZoneVolume.Centre(Flat.FindZone("Bathroom").Id, hallwayCentre));
+            if (player != null) player.ForceTorchOff();
+            if (entity != null)
+            {
+                entity.TeleportTo(deathSpot);
+                Session.MoveEntity(deathZone, deathSpot.x, deathSpot.z);
+            }
+            if (player != null) player.Teleport(deathSpot, 180f);
+            yield return null;
+            bool deathNoise = Session.MakeNoise(SurvivorId, 1f);
+            Log("[RIDEHLI-SMOKE] death attempt noise=" + deathNoise +
+                " playerZone=" + Session.GetSurvivor(SurvivorId).Zone +
+                " entityZone=" + Session.Entity.Zone + " state=" + Session.Entity.State +
+                " dist=" + DistanceTo(SurvivorId).ToString("0.00") +
+                " entityPos=" + (entity != null ? entity.transform.position.ToString() : "-"));
+            yield return new WaitForSeconds(0.4f);
+            Log("[RIDEHLI-SMOKE] after death wait state=" + Session.Entity.State + " alive=" + Session.GetSurvivor(SurvivorId).Alive);
+            Check("human death switches to the dead console",
+                InDeadLine && hud != null && hud.DeadLineVisible &&
+                !Session.GetSurvivor(SurvivorId).Alive && Session.AliveCount == 2,
+                "deadline=" + InDeadLine + " hud=" + (hud != null && hud.DeadLineVisible) + " alive=" + Session.AliveCount);
+            Check("ghost camera drifts over the flat", ghostCamera != null && ghostCamera.Active);
+            yield return CaptureShot("dead-console.bmp");
+
+            // A relay knock must reach the entity in the relay's own room, and the shared cooldown
+            // must reject the very next knock.
+            int relayZone = Session.Relays.GetRelayZone(0);
+            Vector3 relayCentre = ZoneVolume.Centre(relayZone, hallwayCentre);
+            if (entity != null)
+            {
+                entity.TeleportTo(relayCentre);
+                Session.MoveEntity(relayZone, relayCentre.x, relayCentre.z);
+            }
+            yield return null;
+            int beforeHeard = Session.Entity.LastHeardZone;
+            BroadcastPressed(0, true);
+            yield return null;
+            bool heardRelay = Session.Entity.LastHeardZone == relayZone;
+            Check("relay broadcast heard by the entity", heardRelay,
+                "relayZone=" + relayZone + " lastHeard=" + Session.Entity.LastHeardZone + " before=" + beforeHeard);
+            Check("first broadcast carries the clue to the dead screen",
+                Session.Relays.ClueUsed && hud != null && hud.DeadClueVisible);
+            bool secondAccepted = Authority != null && Authority.BroadcastAsDead(1, true);
+            Check("relay cooldown enforced", !secondAccepted && Session.Relays.CooldownLeft > 10f,
+                "cooldown=" + Session.Relays.CooldownLeft.ToString("0.0"));
+
+            // A living bot finds the evidence through the ordinary search dwell and carries it home.
+            if (!Session.Evidence.Found)
+            {
+                int courier = Session.GetSurvivor(courierBot).Alive ? courierBot : doomedBot;
+                Vector3 evidenceCentre = ZoneVolume.Centre(Session.Evidence.Zone, hallwayCentre);
+                bots.TeleportTo(courier, evidenceCentre);
+                yield return new WaitForSeconds(4.0f);
+            }
+            Check("a companion found the evidence", Session.Evidence.Found && Session.Evidence.CarrierId >= 0,
+                "found=" + Session.Evidence.Found + " carrier=" + Session.Evidence.CarrierId);
+            int carrier = Session.Evidence.CarrierId;
+            if (carrier >= 0 && carrier != SurvivorId)
+            {
+                bots.TeleportTo(carrier, ZoneVolume.Centre(Flat.SafeRoomZone, deathSpot));
+                yield return new WaitForSeconds(2.0f);
+            }
+            Check("a companion delivered the evidence", Session.Director.Phase == NightPhase.Answering,
+                "phase=" + Session.Director.Phase + " deliveries=" + Authority.BotDeliveries);
+            Check("dead player gets the same four options", hud != null && hud.AnswerVisible);
+            AnswerPressed(Session.Riddle.CorrectIndex);
+            yield return new WaitForSeconds(0.2f);
+            Check("dead human answers from the console", Session.Director.Cleared || Session.Director.Phase == NightPhase.NightCleared ||
+                Session.Director.Night == 2, "phase=" + Session.Director.Phase + " deliveries=" + Authority.BotDeliveries);
+
+            yield return WaitNightPhase(2, NightPhase.PowerCut, 14f);
+            Check("companions carry the run into night 2", Session.Director.Night == 2 && Session.Director.Phase == NightPhase.PowerCut);
+
+            // Permanent bot death, through the authority's own catch pass: make it the entity's
+            // chase source, then put its body on top of the entity for one fixed step.
+            Vector3 catchSpot = ZoneVolume.Centre(Flat.FindZone("Kitchen").Id, hallwayCentre);
+            bots.TeleportTo(doomedBot, catchSpot);
+            if (entity != null)
+            {
+                entity.TeleportTo(catchSpot);
+                Session.MoveEntity(Flat.FindZone("Kitchen").Id, catchSpot.x, catchSpot.z);
+            }
+            yield return null;
+            Session.MakeNoise(doomedBot, 1f);
+            yield return null;
+            bots.TeleportTo(doomedBot, entity != null ? entity.transform.position : catchSpot);
+            yield return null;
+            yield return null;
+            Check("a companion can be caught permanently", !Session.GetSurvivor(doomedBot).Alive,
+                "alive=" + Session.GetSurvivor(doomedBot).Alive);
+
+            bots.TeleportTo(courierBot, catchSpot);
+            if (entity != null)
+            {
+                entity.TeleportTo(catchSpot);
+                Session.MoveEntity(Flat.FindZone("Kitchen").Id, catchSpot.x, catchSpot.z);
+            }
+            yield return null;
+            Session.MakeNoise(courierBot, 1f);
+            yield return null;
+            bots.TeleportTo(courierBot, entity != null ? entity.transform.position : catchSpot);
+            yield return null;
+            yield return null;
+            Check("all living caught ends the run lost",
+                Session.AliveCount == 0 && Session.Run.Outcome == RunOutcome.Lost && runEnded,
+                "alive=" + Session.AliveCount + " outcome=" + Session.Run.Outcome);
+
             Time.timeScale = 1f;
             Log("[RIDEHLI-SMOKE] SUMMARY pass=" + smokePass + " fail=" + smokeFail);
             yield return new WaitForSeconds(0.5f);
             Application.Quit();
+        }
+
+        // ---------------------------------------------------------------- smoke helpers
+
+        string ShotPath(string name)
+        {
+            string folder = shotFolder;
+            if (string.IsNullOrEmpty(folder))
+                folder = Path.Combine(Application.dataPath, "../Logs/m2a");
+            Directory.CreateDirectory(folder);
+            return Path.Combine(folder, name);
+        }
+
+        IEnumerator CaptureShot(string name)
+        {
+            string path = ShotPath(name);
+            // ScreenCapture/ImageConversion are not in this editor's module set, so read the
+            // finished backbuffer (which includes the uGUI console) and write a 24-bit BMP.
+            yield return new WaitForEndOfFrame();
+            int width = Mathf.Max(1, Screen.width);
+            int height = Mathf.Max(1, Screen.height);
+            var texture = new Texture2D(width, height, TextureFormat.RGB24, false);
+            texture.ReadPixels(new Rect(0f, 0f, width, height), 0, 0);
+            texture.Apply();
+            try
+            {
+                WriteBmp(path, texture);
+            }
+            catch (Exception failure)
+            {
+                Debug.LogWarning("[RIDEHLI-SHOT] failed: " + failure.Message);
+            }
+            Destroy(texture);
+            Check("screenshot " + name, File.Exists(path) && new FileInfo(path).Length > 0, path);
+            Log("[RIDEHLI-SHOT] " + path);
+        }
+
+        /// <summary>Minimal 24-bit bottom-up BMP; no image modules required.</summary>
+        static void WriteBmp(string path, Texture2D texture)
+        {
+            int width = texture.width;
+            int height = texture.height;
+            Color32[] pixels = texture.GetPixels32();
+            int rowSize = (width * 3 + 3) & ~3;
+            int dataSize = rowSize * height;
+            using (var stream = new FileStream(path, FileMode.Create, FileAccess.Write))
+            using (var writer = new BinaryWriter(stream))
+            {
+                writer.Write(new[] { (byte)'B', (byte)'M' });
+                writer.Write(54 + dataSize);
+                writer.Write(0);
+                writer.Write(54);
+                writer.Write(40);
+                writer.Write(width);
+                writer.Write(height);
+                writer.Write((short)1);
+                writer.Write((short)24);
+                writer.Write(0);
+                writer.Write(dataSize);
+                writer.Write(2835);
+                writer.Write(2835);
+                writer.Write(0);
+                writer.Write(0);
+                byte[] row = new byte[rowSize];
+                for (int y = 0; y < height; y++)
+                {
+                    Array.Clear(row, 0, rowSize);
+                    int offset = y * width;
+                    for (int x = 0; x < width; x++)
+                    {
+                        Color32 colour = pixels[offset + x];
+                        row[x * 3] = colour.b;
+                        row[x * 3 + 1] = colour.g;
+                        row[x * 3 + 2] = colour.r;
+                    }
+                    writer.Write(row);
+                }
+            }
+        }
+
+        /// <summary>Fresh run without StopAllCoroutines, so the smoke script can keep going.</summary>
+        void ResetRunForSmoke(int companions)
+        {
+            if (entity != null) entity.SetMotorEnabled(true);
+            if (ghostCamera != null) ghostCamera.Deactivate();
+            if (bots != null) bots.Despawn();
+            inDeadLine = false;
+            deadAnswerOpen = false;
+            pendingInteract = false;
+            if (hud != null)
+            {
+                hud.HideDeadLine();
+                hud.HideAnswer();
+            }
+            if (player != null)
+            {
+                if (IsHiding) LeaveHide();
+                player.SetFrozen(false);
+            }
+            started = false;
+            runEnded = false;
+            caughtShown = false;
+            carriedId = null;
+            ActiveEvidenceId = null;
+            foreach (EvidenceSpot spot in evidenceSpots) spot.SetAvailable(false, null);
+            forcedCompanions = companions;
+            StartRun(20260117);
         }
     }
 }

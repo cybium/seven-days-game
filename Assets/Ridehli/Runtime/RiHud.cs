@@ -23,9 +23,23 @@ namespace Ridehli
         RectTransform canvasRect;
         float buttonSize = 160f;
 
-        GameObject menuPanel, gamePanel, answerPanel, crtPanel, caughtPanel, endPanel;
+        GameObject menuPanel, gamePanel, answerPanel, crtPanel, caughtPanel, endPanel, deadPanel;
         Text phaseLabel, timerLabel, promptLabel, carriedLabel, subtitleLabel, toastLabel;
         Text answerTitle, answerRecall, endTitle, endDetail;
+        Text companionLabel;
+        Text deadTitle, deadStatus, deadTurn, deadCooldown, deadClue, deadHint;
+        RectTransform deadMap;
+        Image deadCooldownRing;
+        readonly List<RectTransform> deadZoneRects = new List<RectTransform>();
+        readonly List<Text> deadZoneNames = new List<Text>();
+        readonly List<Text> deadZoneDots = new List<Text>();
+        readonly List<Text> deadZoneMarks = new List<Text>();
+        readonly List<RiRelayButton> deadRelayButtons = new List<RiRelayButton>();
+        readonly List<Text> deadRelayLabels = new List<Text>();
+        readonly List<ZoneVolume> deadZones = new List<ZoneVolume>();
+        readonly List<int> deadZoneIds = new List<int>();
+        const float DeadMapWidth = 960f;
+        const float DeadMapHeight = 600f;
         readonly List<Text> answerTexts = new List<Text>(4);
         readonly List<Button> answerButtons = new List<Button>(4);
         Text crtTitle, crtBody, crtHint;
@@ -79,6 +93,7 @@ namespace Ridehli
 
             BuildGame();
             BuildMenu();
+            BuildDeadLine();
             BuildAnswer();
             BuildCrt();
             BuildTips();
@@ -172,21 +187,322 @@ namespace Ridehli
             AddButton(menuPanel.transform, "Play", TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -20f),
                 new Vector2(640f, 140f), new Color(0.9f, 0.68f, 0.3f, 0.95f), "<size=44>Khelo</size>\n<size=28>Play</size>", 30,
                 () => game.PlayPressed(), out _);
-            AddButton(menuPanel.transform, "Lang", TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -200f),
-                new Vector2(640f, 120f), new Color(0.18f, 0.2f, 0.22f, 0.95f), "<size=34>Bhasha</size>\n<size=24>Language</size>", 26,
+            AddButton(menuPanel.transform, "Lang", TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(-180f, -200f),
+                new Vector2(400f, 120f), new Color(0.18f, 0.2f, 0.22f, 0.95f), "<size=30>Bhasha</size>\n<size=22>Language</size>", 24,
                 () => ToggleLanguage(), out _);
+
+            // Companions: 0-3 bots. Default 2; the choice is remembered between launches.
+            AddButton(menuPanel.transform, "Companions", TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(200f, -200f),
+                new Vector2(520f, 120f), new Color(0.18f, 0.22f, 0.2f, 0.95f), "", 24,
+                () => game.CycleCompanions(), out companionLabel);
+            RefreshCompanions(game != null ? game.CompanionCount : 2);
 
             // Brightness lives in PlayerPrefs and only moves post exposure, so it cannot break the
             // baked look: 0 is the authored darkness, 1 is a lifted phone-screen pass.
-            AddText(menuPanel.transform, "BrightnessLabel", TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -272f),
+            AddText(menuPanel.transform, "BrightnessLabel", TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -312f),
                 new Vector2(900f, 56f), 30, new Color(0.86f, 0.86f, 0.82f), "Chamak / Brightness");
-            AddSlider(menuPanel.transform, "Brightness", new Vector2(0.5f, 0.5f), new Vector2(0f, -340f), new Vector2(680f, 84f),
+            AddSlider(menuPanel.transform, "Brightness", new Vector2(0.5f, 0.5f), new Vector2(0f, -378f), new Vector2(680f, 84f),
                 game != null ? game.Brightness : 0.45f, value => { if (game != null) game.SetBrightness(value); });
 
-            AddButton(menuPanel.transform, "Quit", TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -452f),
-                new Vector2(640f, 120f), new Color(0.16f, 0.17f, 0.18f, 0.95f), "<size=32>Band karo</size>\n<size=22>Quit</size>", 24,
+            AddButton(menuPanel.transform, "Quit", TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -478f),
+                new Vector2(640f, 104f), new Color(0.16f, 0.17f, 0.18f, 0.95f), "<size=30>Band karo</size>\n<size=22>Quit</size>", 24,
                 () => game.QuitPressed(), out _);
         }
+
+        public void RefreshCompanions(int count)
+        {
+            if (companionLabel == null) return;
+            companionLabel.text = "<size=30>Saathi: " + count + "</size>\n<size=22>Companions: " + count + "</size>";
+        }
+
+        // ---------------------------------------------------------------- the Dead Line console
+
+        /// <summary>
+        /// The dead player's whole screen: a schematic of the flat, ally occupancy dots, the room
+        /// where the entity was last heard, and the three household relays. Drawn once per run
+        /// from the real room volumes, then refreshed from DeadView only.
+        /// </summary>
+        void BuildDeadLine()
+        {
+            deadPanel = Panel("DeadLine", canvasRect, Vector2.zero, Vector2.one, Vector2.zero,
+                new Color(0.012f, 0.017f, 0.023f, 0.98f));
+
+            deadTitle = AddText(deadPanel.transform, "DeadTitle", TextAnchor.MiddleCenter, new Vector2(0.5f, 1f),
+                new Vector2(0f, -62f), new Vector2(1600f, 64f), 42, new Color(0.60f, 0.80f, 0.86f), "DEAD LINE");
+            deadHint = AddText(deadPanel.transform, "DeadHint", TextAnchor.MiddleCenter, new Vector2(0.5f, 1f),
+                new Vector2(0f, -112f), new Vector2(2000f, 46f), 25, new Color(0.55f, 0.62f, 0.64f),
+                "Tap = dheemi (Soft)   |   0.6 s hold = tez (Loud)");
+
+            deadMap = new GameObject("DeadMap", typeof(RectTransform), typeof(Image)).GetComponent<RectTransform>();
+            deadMap.SetParent(deadPanel.transform, false);
+            deadMap.anchorMin = new Vector2(0.5f, 0.5f);
+            deadMap.anchorMax = new Vector2(0.5f, 0.5f);
+            deadMap.sizeDelta = new Vector2(DeadMapWidth, DeadMapHeight);
+            deadMap.anchoredPosition = new Vector2(-330f, 5f);
+            var mapImage = deadMap.GetComponent<Image>();
+            mapImage.color = new Color(0.032f, 0.042f, 0.05f, 0.92f);
+            mapImage.raycastTarget = false;
+
+            deadStatus = AddText(deadPanel.transform, "DeadStatus", TextAnchor.UpperLeft, new Vector2(0.5f, 0.5f),
+                new Vector2(470f, 250f), new Vector2(540f, 230f), 27, new Color(0.80f, 0.82f, 0.80f));
+            deadTurn = AddText(deadPanel.transform, "DeadTurn", TextAnchor.UpperLeft, new Vector2(0.5f, 0.5f),
+                new Vector2(470f, 72f), new Vector2(540f, 110f), 28, new Color(0.95f, 0.80f, 0.42f));
+            deadCooldown = AddText(deadPanel.transform, "DeadCooldown", TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f),
+                new Vector2(470f, -10f), new Vector2(540f, 56f), 28, new Color(0.85f, 0.86f, 0.80f));
+
+            var ringGo = new GameObject("DeadCooldownRing", typeof(RectTransform), typeof(Image));
+            ringGo.transform.SetParent(deadPanel.transform, false);
+            var ringRect = ringGo.GetComponent<RectTransform>();
+            ringRect.anchorMin = new Vector2(0.5f, 0.5f);
+            ringRect.anchorMax = new Vector2(0.5f, 0.5f);
+            ringRect.sizeDelta = new Vector2(132f, 132f);
+            ringRect.anchoredPosition = new Vector2(470f, -96f);
+            deadCooldownRing = ringGo.GetComponent<Image>();
+            deadCooldownRing.sprite = MakeCircleSprite(128, true);
+            deadCooldownRing.type = Image.Type.Filled;
+            deadCooldownRing.fillMethod = Image.FillMethod.Radial360;
+            deadCooldownRing.fillOrigin = (int)Image.Origin360.Top;
+            deadCooldownRing.fillClockwise = true;
+            deadCooldownRing.color = new Color(0.55f, 0.78f, 0.85f, 0.9f);
+            deadCooldownRing.raycastTarget = false;
+
+            deadClue = AddText(deadPanel.transform, "DeadClue", TextAnchor.UpperLeft, new Vector2(0.5f, 0.5f),
+                new Vector2(470f, -262f), new Vector2(540f, 170f), 26, new Color(0.86f, 0.88f, 0.80f));
+            deadClue.horizontalOverflow = HorizontalWrapMode.Wrap;
+            deadClue.verticalOverflow = VerticalWrapMode.Overflow;
+
+            for (int i = 0; i < 3; i++)
+            {
+                float x = (i - 1) * 520f;
+                var go = new GameObject("Relay" + i, typeof(RectTransform), typeof(Image));
+                go.transform.SetParent(deadPanel.transform, false);
+                var rect = go.GetComponent<RectTransform>();
+                rect.anchorMin = new Vector2(0.5f, 0.5f);
+                rect.anchorMax = new Vector2(0.5f, 0.5f);
+                rect.sizeDelta = new Vector2(470f, 118f);
+                rect.anchoredPosition = new Vector2(x, -425f);
+                var image = go.GetComponent<Image>();
+                image.sprite = circleSprite;
+                image.color = new Color(0.13f, 0.17f, 0.18f, 0.96f);
+                var button = go.AddComponent<RiRelayButton>();
+                button.game = game;
+                button.relayIndex = i;
+                Text label = AddText(go.transform, "RelayLabel", TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f),
+                    new Vector2(0f, 0f), new Vector2(440f, 104f), 26, new Color(0.94f, 0.92f, 0.84f));
+                deadRelayButtons.Add(button);
+                deadRelayLabels.Add(label);
+                button.label = label;
+            }
+
+            deadPanel.SetActive(false);
+        }
+
+        public bool DeadLineVisible
+        {
+            get { return deadPanel != null && deadPanel.activeSelf; }
+        }
+
+        public bool AnswerVisible
+        {
+            get { return answerPanel != null && answerPanel.activeSelf; }
+        }
+
+        public bool DeadClueVisible
+        {
+            get { return deadClue != null && !string.IsNullOrEmpty(deadClue.text); }
+        }
+
+        public void ShowDeadLine(ZoneVolume[] zones, int[] relayZones, string[] relayNames)
+        {
+            if (deadPanel == null) return;
+            HideTips();
+            HideStick();
+            HideFound();
+            menuPanel.SetActive(false);
+            gamePanel.SetActive(false);
+            caughtPanel.SetActive(false);
+            endPanel.SetActive(false);
+            crtPanel.SetActive(false);
+            answerPanel.SetActive(false);
+            BuildDeadMap(zones);
+            deadPanel.SetActive(true);
+            if (deadClue != null) deadClue.text = "";
+            for (int i = 0; i < deadRelayButtons.Count; i++)
+            {
+                if (i >= relayNames.Length) continue;
+                deadRelayButtons[i].game = game;
+                deadRelayLabels[i].text = RelayLabel(i, relayNames[i], relayZones);
+            }
+        }
+
+        public void HideDeadLine()
+        {
+            if (deadPanel != null) deadPanel.SetActive(false);
+        }
+
+        static string RelayLabel(int index, string relayName, int[] relayZones)
+        {
+            string room = GameZoneName(relayZones != null && index < relayZones.Length ? relayZones[index] : -1);
+            return "<size=28>" + relayName + "</size>\n<size=22>" + room + "</size>\n<size=20>Tap / Hold</size>";
+        }
+
+        static string GameZoneName(int zoneId)
+        {
+            for (int i = 0; i < ZoneVolume.Count; i++)
+            {
+                ZoneVolume zone = ZoneVolume.Get(i);
+                if (zone != null && zone.zoneId == zoneId)
+                    return string.IsNullOrEmpty(zone.zoneName) ? "Zone " + zoneId : zone.zoneName;
+            }
+            return "?";
+        }
+
+        // A legible schematic of the 2BHK, in flat units (u right, v up). The room trigger boxes
+        // overlap at the doorways, so the plan is authored rather than derived from them.
+        static readonly string[] PlanNames =
+        {
+            "Balcony", "LivingRoom", "Bedroom1", "Hallway", "Bedroom2", "Bathroom", "Kitchen"
+        };
+
+        static readonly Vector4[] PlanRects =
+        {
+            new Vector4(5.0f, 7.35f, 3.6f, 1.0f),
+            new Vector4(5.0f, 5.35f, 4.6f, 2.6f),
+            new Vector4(2.4f, 2.9f, 3.6f, 2.2f),
+            new Vector4(5.0f, 2.9f, 1.4f, 2.2f),
+            new Vector4(7.6f, 2.9f, 3.6f, 2.2f),
+            new Vector4(2.4f, 1.05f, 2.2f, 1.2f),
+            new Vector4(7.6f, 1.05f, 3.4f, 1.4f)
+        };
+
+        void BuildDeadMap(ZoneVolume[] zones)
+        {
+            deadZones.Clear();
+            if (zones != null) deadZones.AddRange(zones);
+            for (int i = deadMap.childCount - 1; i >= 0; i--)
+                Destroy(deadMap.GetChild(i).gameObject);
+            deadZoneRects.Clear();
+            deadZoneNames.Clear();
+            deadZoneDots.Clear();
+            deadZoneMarks.Clear();
+            deadZoneIds.Clear();
+            if (deadZones.Count == 0) return;
+
+            for (int i = 0; i < deadZones.Count; i++)
+            {
+                ZoneVolume zone = deadZones[i];
+                deadZoneIds.Add(zone.zoneId);
+                Vector4 cell = PlanFor(zone.zoneName, i);
+                var rectGo = new GameObject("Zone_" + zone.zoneName, typeof(RectTransform), typeof(Image));
+                rectGo.transform.SetParent(deadMap, false);
+                var rect = rectGo.GetComponent<RectTransform>();
+                rect.anchorMin = new Vector2(0.5f, 0.5f);
+                rect.anchorMax = new Vector2(0.5f, 0.5f);
+                rect.sizeDelta = new Vector2(cell.z / 10f * (DeadMapWidth - 40f), cell.w / 8f * (DeadMapHeight - 40f));
+                rect.anchoredPosition = new Vector2((cell.x - 5f) / 10f * (DeadMapWidth - 40f),
+                    (cell.y - 4f) / 8f * (DeadMapHeight - 40f));
+                var image = rectGo.GetComponent<Image>();
+                image.color = new Color(0.10f, 0.13f, 0.145f, 0.85f);
+                image.raycastTarget = false;
+                var outline = rectGo.AddComponent<Outline>();
+                outline.effectColor = new Color(0.28f, 0.38f, 0.40f, 0.65f);
+                outline.effectDistance = new Vector2(2f, 2f);
+
+                deadZoneNames.Add(AddText(rectGo.transform, "Name", TextAnchor.UpperCenter, new Vector2(0.5f, 1f),
+                    new Vector2(0f, -4f), new Vector2(rect.sizeDelta.x - 10f, 30f), 20,
+                    new Color(0.70f, 0.76f, 0.74f), zone.zoneName));
+                deadZoneDots.Add(AddText(rectGo.transform, "Ally", TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f),
+                    new Vector2(0f, -8f), new Vector2(rect.sizeDelta.x - 12f, 40f), 30,
+                    new Color(0.55f, 0.92f, 0.70f)));
+                deadZoneMarks.Add(AddText(rectGo.transform, "Heard", TextAnchor.MiddleCenter, new Vector2(0.5f, 1f),
+                    new Vector2(0f, -34f), new Vector2(rect.sizeDelta.x - 10f, 34f), 26,
+                    new Color(0.95f, 0.36f, 0.30f), "!"));
+                deadZoneRects.Add(rect);
+            }
+        }
+
+        /// <summary>Authored slot for a room name, with a grid fallback for an unknown room.</summary>
+        static Vector4 PlanFor(string zoneName, int index)
+        {
+            for (int i = 0; i < PlanNames.Length; i++)
+            {
+                if (string.Equals(PlanNames[i], zoneName, System.StringComparison.OrdinalIgnoreCase))
+                    return PlanRects[i];
+            }
+            int column = index % 4;
+            int row = index / 4;
+            return new Vector4(1.4f + column * 2.4f, 2.2f + row * 2.4f, 2.0f, 2.0f);
+        }
+
+        /// <summary>Refresh the console from what a dead person is allowed to know. Nothing else.</summary>
+        public void RefreshDeadLine(DeadView view, float cooldownMax, float timeLeft)
+        {
+            if (deadPanel == null || !deadPanel.activeSelf) return;
+            int alive = 0;
+            for (int i = 0; i < view.ZoneAllyCounts.Length; i++) alive += view.ZoneAllyCounts[i];
+            deadTitle.text = "DEAD LINE   -   Raat " + view.Night + "   -   " +
+                             (timeLeft > 0.5f ? FormatTime(timeLeft) : "");
+
+            for (int i = 0; i < deadZoneDots.Count && i < deadZoneIds.Count; i++)
+            {
+                int zoneId = deadZoneIds[i];
+                int count = view.AlliesIn(zoneId);
+                deadZoneDots[i].text = count > 0 ? new string('*', Mathf.Min(count, 5)) : "";
+                deadZoneMarks[i].text = view.LastHeardZone == zoneId ? "!" : "";
+            }
+
+            string heard = view.LastHeardZone >= 0 ? GameZoneName(view.LastHeardZone) : "-";
+            deadStatus.text = "<size=30>Jeevit / Alive: " + alive + "</size>\n" +
+                              "<size=24>Aakhri awaaz / last heard: <color=#e07161>" + heard + "</color></size>\n" +
+                              "<size=22>Tap a relay to knock. The living hear it; so does the thing.</size>";
+
+            int active = view.ActiveDeadPlayerId;
+            bool mine = game != null && active == game.SurvivorId;
+            deadTurn.text = active < 0 ? "" :
+                (mine ? "<color=#ffd27a>Aapki baari / Your knock</color>"
+                      : "<color=#a8b8b4>Saathi ki baari / Another dead ally</color>");
+
+            float left = Mathf.Max(0f, view.CooldownLeft);
+            deadCooldown.text = left > 0.05f
+                ? "Cooldown: " + Mathf.CeilToInt(left) + "s"
+                : "<color=#9fe0b0>Relay taiyaar / Ready</color>";
+            if (deadCooldownRing != null)
+                deadCooldownRing.fillAmount = cooldownMax > 0f ? Mathf.Clamp01(1f - left / cooldownMax) : 1f;
+
+            bool cooling = left > 0.05f;
+            for (int i = 0; i < deadRelayButtons.Count; i++)
+            {
+                RiRelayButton button = deadRelayButtons[i];
+                var image = button.GetComponent<Image>();
+                if (image != null)
+                {
+                    Color colour = cooling ? new Color(0.10f, 0.11f, 0.12f, 0.9f)
+                                           : new Color(0.16f, 0.25f, 0.26f, 0.96f);
+                    if (button.Held) colour = new Color(0.42f, 0.32f, 0.14f, 0.98f);
+                    image.color = colour;
+                }
+                if (i < deadRelayLabels.Count && deadRelayLabels[i] != null && button.Held)
+                    deadRelayLabels[i].text = button.HoldingLoud
+                        ? "<size=30>LOUD!</size>\n<size=22>chhod do / release</size>"
+                        : "<size=28>Soft...</size>\n<size=22>hold = Loud</size>";
+            }
+        }
+
+        public void ShowDeadClue(string hinglish, string english)
+        {
+            if (deadClue == null) return;
+            deadClue.text = "<size=24><color=#8fd6a8>Bheja / Sent to the living</color></size>\n" +
+                            Pair(hinglish, english, 27, 22);
+        }
+
+        public void DeadLineFlash(string hinglish, string english)
+        {
+            if (deadHint == null) return;
+            deadHint.text = Pair(hinglish, english, 28, 22);
+            deadFloatUntil = Time.unscaledTime + 3.5f;
+        }
+
+        float deadFloatUntil;
 
         void BuildAnswer()
         {
@@ -293,6 +609,13 @@ namespace Ridehli
             foundUntil = Time.unscaledTime + 5f;
         }
 
+        /// <summary>A new run or the Dead Line takes over: never leave a stale found card on screen.</summary>
+        public void HideFound()
+        {
+            if (foundPanel != null) foundPanel.SetActive(false);
+            foundUntil = 0f;
+        }
+
         void ShowFoundLast()
         {
             if (foundPanel == null || string.IsNullOrEmpty(lastFoundHi) && string.IsNullOrEmpty(lastFoundEn)) return;
@@ -337,6 +660,8 @@ namespace Ridehli
         public void ShowMenu()
         {
             HideTips();
+            HideDeadLine();
+            HideFound();
             menuPanel.SetActive(true);
             gamePanel.SetActive(false);
             answerPanel.SetActive(false);
@@ -347,6 +672,8 @@ namespace Ridehli
 
         public void ShowGame()
         {
+            HideDeadLine();
+            HideFound();
             menuPanel.SetActive(false);
             gamePanel.SetActive(true);
             answerPanel.SetActive(false);
@@ -465,12 +792,14 @@ namespace Ridehli
 
         public void ShowCaught()
         {
+            HideDeadLine();
             caughtPanel.SetActive(true);
         }
 
         public void ShowEnd(bool won, string detail)
         {
             HideTips();
+            HideDeadLine();
             endPanel.SetActive(true);
             gamePanel.SetActive(false);
             caughtPanel.SetActive(false);
@@ -585,6 +914,11 @@ namespace Ridehli
             {
                 toastLabel.text = "";
                 toastUntil = 0f;
+            }
+            if (deadFloatUntil > 0f && Time.unscaledTime > deadFloatUntil && deadHint != null)
+            {
+                deadHint.text = "Tap = dheemi (Soft)   |   0.6 s hold = tez (Loud)";
+                deadFloatUntil = 0f;
             }
             if (foundPanel != null && foundPanel.activeSelf && Time.unscaledTime > foundUntil)
             {

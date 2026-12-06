@@ -47,6 +47,16 @@ namespace SevenDays.Editor
             RunBuild(() => BuildAndroidOrThrow(M1ScenePath, M1Apk, "com.cybium.ridehli.m1", "RIDEHLI First Night", false));
         }
 
+        /// <summary>
+        /// Windows standalone of the same scene, Mono backend, for the in-game smoke run and for
+        /// screenshots without a phone. Output: Builds/Windows/RIDEHLI-m2a/RIDEHLI-m2a.exe.
+        /// </summary>
+        public static void BuildWindows()
+        {
+            RunBuild(() => BuildWindowsOrThrow(M1ScenePath,
+                "Builds/Windows/RIDEHLI-m2a/RIDEHLI-m2a.exe"));
+        }
+
         /// <summary>Legacy greybox build kept for comparison.</summary>
         public static void BuildAndroidGreybox()
         {
@@ -155,19 +165,58 @@ namespace SevenDays.Editor
             }
         }
 
+        private static void BuildWindowsOrThrow(string scenePath, string defaultOutputPath)
+        {
+            if (BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Standalone, BuildTarget.StandaloneWindows64) == false)
+                throw new InvalidOperationException("Install Windows Build Support (Mono) for this editor.");
+            if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.StandaloneWindows64)
+                throw new InvalidOperationException("Launch Unity batch mode with -buildTarget Win64.");
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(scenePath) == null)
+                throw new InvalidOperationException(scenePath + " is missing.");
+
+            string exe = ResolveOutputPath(defaultOutputPath, "-sevenDaysWindowsPath", ".exe");
+            Directory.CreateDirectory(Path.GetDirectoryName(exe));
+            var oldBackend = PlayerSettings.GetScriptingBackend(NamedBuildTarget.Standalone);
+            try
+            {
+                PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
+                var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+                {
+                    target = BuildTarget.StandaloneWindows64,
+                    scenes = new[] { scenePath },
+                    locationPathName = exe,
+                    options = BuildOptions.Development
+                });
+                if (report.summary.result != BuildResult.Succeeded ||
+                    !File.Exists(exe) || new FileInfo(exe).Length == 0)
+                    throw new InvalidOperationException("Windows build " + report.summary.result +
+                        "; reported errors: " + report.summary.totalErrors + ". See the Unity build log.");
+                Debug.Log("RIDEHLI Windows player: " + exe + " (" + new FileInfo(exe).Length + " bytes)");
+            }
+            finally
+            {
+                PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, oldBackend);
+            }
+        }
+
         private static string ResolveApkPath(string defaultApkPath)
         {
+            return ResolveOutputPath(defaultApkPath, "-sevenDaysApkPath", ".apk");
+        }
+
+        private static string ResolveOutputPath(string defaultPath, string argument, string extension)
+        {
             string[] args = Environment.GetCommandLineArgs();
-            string value = defaultApkPath;
-            int index = Array.IndexOf(args, "-sevenDaysApkPath");
+            string value = defaultPath;
+            int index = Array.IndexOf(args, argument);
             if (index >= 0)
             {
                 if (index + 1 >= args.Length || string.IsNullOrWhiteSpace(args[index + 1]))
-                    throw new ArgumentException("-sevenDaysApkPath requires an APK path.");
+                    throw new ArgumentException(argument + " requires an output path.");
                 value = args[index + 1];
             }
-            if (!string.Equals(Path.GetExtension(value), ".apk", StringComparison.OrdinalIgnoreCase))
-                throw new ArgumentException("Seven Days build output must end in .apk.");
+            if (!string.Equals(Path.GetExtension(value), extension, StringComparison.OrdinalIgnoreCase))
+                throw new ArgumentException("Seven Days build output must end in " + extension + ".");
             return Path.GetFullPath(Path.Combine(Path.GetDirectoryName(Application.dataPath), value));
         }
     }

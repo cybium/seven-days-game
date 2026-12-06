@@ -32,6 +32,23 @@ namespace Ridehli
             get { return box != null ? box.bounds : new Bounds(transform.position, Vector3.one); }
         }
 
+        /// <summary>World-space plan of the room, for the Dead Line floor plan.</summary>
+        public Bounds WorldBounds
+        {
+            get { return Volume; }
+        }
+
+        /// <summary>Every live room volume, for building the floor plan.</summary>
+        public static int Count
+        {
+            get { return all.Count; }
+        }
+
+        public static ZoneVolume Get(int index)
+        {
+            return index >= 0 && index < all.Count ? all[index] : null;
+        }
+
         public static ZoneVolume At(Vector3 point)
         {
             for (int i = 0; i < all.Count; i++)
