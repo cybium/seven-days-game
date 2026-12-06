@@ -1175,6 +1175,7 @@ namespace Ridehli.EditorTools
             entity.head = headRoot.transform;
             entity.visualRoot = visual.transform;
             entity.game = game;
+            if (game != null) game.entity = entity;
         }
 
         static GameObject Ball(Transform parent, string name, Vector3 center, float radius, Material material)

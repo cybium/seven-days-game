@@ -107,6 +107,9 @@ namespace Ridehli
             if (player != null) player.game = this;
             if (hud == null) hud = FindAnyObjectByType<RiHud>();
             if (hud != null) hud.Build(this);
+            // Fallback so a scene saved before this field was wired still gets a live entity.
+            if (entity == null) entity = FindFirstObjectByType<RiEntity>();
+            if (worldAudio == null) worldAudio = FindFirstObjectByType<RiWorldAudio>();
             if (entity != null) entity.game = this;
             if (livingSpawn == null && player != null) livingSpawn = player.transform;
         }
@@ -180,10 +183,10 @@ namespace Ridehli
                     player.SetTorch(true);
                     break;
                 case "halloff":
-                    Place(new Vector3(0.05f, 0.05f, 1.0f), 0f);
+                    Place(new Vector3(0.05f, 0.05f, 2.2f), 0f);
                     break;
                 case "hall":
-                    Place(new Vector3(0.05f, 0.05f, 1.0f), 0f);
+                    Place(new Vector3(0.05f, 0.05f, 2.2f), 0f);
                     player.SetTorch(true);
                     break;
                 case "hallback":
@@ -195,7 +198,7 @@ namespace Ridehli
                     player.SetTorch(true);
                     break;
                 case "entity":
-                    Place(new Vector3(0.35f, 0.05f, -4.6f), 350f);
+                    Place(new Vector3(0.4f, 0.05f, -5.0f), 0f);
                     player.SetTorch(true);
                     if (entity != null)
                     {
@@ -1028,8 +1031,10 @@ namespace Ridehli
             yield return WaitNightPhase(2, NightPhase.PowerCut, 12f);
             Check("night 2 power cut", Session.Director.Phase == NightPhase.PowerCut);
 
-            // Whistle betrays the kitchen.
+            // Whistle betrays the kitchen. The motor is parked for the whole smoke, so put the
+            // listener in the hallway: bathroom-to-kitchen is fully attenuated by two doors.
             if (player != null) player.Teleport(new Vector3(1.1f, 0.05f, 4.4f), 180f); // kitchen, roughly
+            if (entity != null) entity.TeleportTo(ZoneVolume.Centre(1, new Vector3(0f, 0f, 3.3f)));
             yield return new WaitForSeconds(0.2f);
             ForceWhistle();
             yield return new WaitForSeconds(0.2f);

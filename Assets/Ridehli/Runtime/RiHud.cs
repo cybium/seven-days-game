@@ -519,13 +519,14 @@ namespace Ridehli
             var fillArea = new GameObject("Fill Area", typeof(RectTransform));
             fillArea.transform.SetParent(go.transform, false);
             var fillAreaRect = fillArea.GetComponent<RectTransform>();
-            fillAreaRect.anchorMin = new Vector2(0f, 0.3f);
-            fillAreaRect.anchorMax = new Vector2(1f, 0.7f);
-            fillAreaRect.offsetMin = new Vector2(14f, 0f);
-            fillAreaRect.offsetMax = new Vector2(-14f, 0f);
+            fillAreaRect.anchorMin = Vector2.zero;
+            fillAreaRect.anchorMax = Vector2.one;
+            fillAreaRect.offsetMin = new Vector2(14f, 18f);
+            fillAreaRect.offsetMax = new Vector2(-14f, -18f);
             var fill = new GameObject("Fill", typeof(RectTransform), typeof(Image));
             fill.transform.SetParent(fillArea.transform, false);
             var fillRect = fill.GetComponent<RectTransform>();
+            fillRect.sizeDelta = Vector2.zero;
             var fillImage = fill.GetComponent<Image>();
             fillImage.color = new Color(0.92f, 0.72f, 0.34f, 0.95f);
             fillImage.raycastTarget = false;
@@ -535,12 +536,12 @@ namespace Ridehli
             var handleAreaRect = handleArea.GetComponent<RectTransform>();
             handleAreaRect.anchorMin = Vector2.zero;
             handleAreaRect.anchorMax = Vector2.one;
-            handleAreaRect.offsetMin = Vector2.zero;
-            handleAreaRect.offsetMax = Vector2.zero;
+            handleAreaRect.offsetMin = new Vector2(14f, 0f);
+            handleAreaRect.offsetMax = new Vector2(-14f, 0f);
             var handle = new GameObject("Handle", typeof(RectTransform), typeof(Image));
             handle.transform.SetParent(handleArea.transform, false);
             var handleRect = handle.GetComponent<RectTransform>();
-            handleRect.sizeDelta = new Vector2(58f, 58f);
+            handleRect.sizeDelta = new Vector2(46f, -20f);
             var handleImage = handle.GetComponent<Image>();
             handleImage.sprite = circleSprite;
             handleImage.color = new Color(0.94f, 0.90f, 0.80f, 1f);
@@ -553,6 +554,8 @@ namespace Ridehli
             slider.minValue = 0f;
             slider.maxValue = 1f;
             slider.value = Mathf.Clamp01(value);
+            slider.transition = Selectable.Transition.None;
+            slider.navigation = new Navigation { mode = Navigation.Mode.None };
             if (onChanged != null) slider.onValueChanged.AddListener(onChanged);
             return slider;
         }
