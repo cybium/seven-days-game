@@ -25,7 +25,7 @@ namespace Ridehli
 
         GameObject menuPanel, gamePanel, answerPanel, crtPanel, caughtPanel, endPanel;
         Text phaseLabel, timerLabel, promptLabel, carriedLabel, subtitleLabel, toastLabel;
-        Text answerTitle, endTitle, endDetail;
+        Text answerTitle, answerRecall, endTitle, endDetail;
         readonly List<Text> answerTexts = new List<Text>(4);
         readonly List<Button> answerButtons = new List<Button>(4);
         Text crtTitle, crtBody, crtHint;
@@ -82,6 +82,7 @@ namespace Ridehli
             BuildAnswer();
             BuildCrt();
             BuildTips();
+            BuildFound();
             BuildCaught();
             BuildEnd();
             ShowMenu();
@@ -106,6 +107,9 @@ namespace Ridehli
 
             carriedLabel = AddText(gamePanel.transform, "Carried", TextAnchor.MiddleLeft, new Vector2(0f, 1f),
                 new Vector2(60f, -190f), new Vector2(900f, 50f), 30, new Color(0.95f, 0.85f, 0.55f));
+            // Tapping the chip re-opens the found-evidence card.
+            AddButton(gamePanel.transform, "CarriedTap", TextAnchor.MiddleLeft, new Vector2(0f, 1f), new Vector2(450f, -190f),
+                new Vector2(880f, 56f), new Color(0.35f, 0.3f, 0.18f, 0.03f), "", 1, () => ShowFoundLast(), out _);
 
             promptLabel = AddText(gamePanel.transform, "Prompt", TextAnchor.MiddleCenter, new Vector2(0.5f, 0f),
                 new Vector2(-180f, 250f), new Vector2(1300f, 64f), 42, new Color(0.98f, 0.94f, 0.85f));
@@ -188,7 +192,9 @@ namespace Ridehli
         {
             answerPanel = Panel("Answer", canvasRect, Vector2.zero, Vector2.one, Vector2.zero, new Color(0.01f, 0.015f, 0.02f, 0.88f));
             answerTitle = AddText(answerPanel.transform, "AnswerTitle", TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -150f),
-                new Vector2(1800f, 260f), 34, new Color(0.9f, 0.88f, 0.82f));
+                new Vector2(1800f, 260f), 32, new Color(0.9f, 0.88f, 0.82f));
+            answerRecall = AddText(answerPanel.transform, "AnswerRecall", TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f),
+                new Vector2(0f, 120f), new Vector2(1800f, 90f), 26, new Color(0.82f, 0.8f, 0.72f));
 
             Vector2 buttonSize2 = new Vector2(900f, 150f);
             for (int i = 0; i < 4; i++)
@@ -245,10 +251,63 @@ namespace Ridehli
         /// <summary>Evidence hint box under the riddle.</summary>
         public string CrtHintText(Paheli riddle)
         {
-            string hi = riddle.EvidenceHintHinglish ?? "";
-            string en = riddle.EvidenceHintEnglish ?? "";
-            return "<size=34><color=#d6e7c9>" + (EnglishPrimary ? en : hi) + "</color></size>\n" +
-                   "<size=26><color=#8fa897>" + (EnglishPrimary ? hi : en) + "</color></size>";
+            // Deliberately neutral: the briefing must not spoil the location or the answer.
+            return "<size=34><color=#d6e7c9>Saboot ghar mein kahin hai. Andhere mein dhoondo.</color></size>\n" +
+                   "<size=26><color=#8fa897>The evidence is somewhere in the flat. Find it in the dark.</color></size>";
+        }
+
+        // ---------------------------------------------------------------- found-evidence card
+
+        GameObject foundPanel;
+        Text foundText;
+        string lastFoundHi, lastFoundEn;
+        float foundUntil;
+
+        void BuildFound()
+        {
+            foundPanel = Panel("Found", canvasRect, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(1300f, 320f),
+                new Color(0.05f, 0.07f, 0.06f, 0.95f));
+            var foundRect = foundPanel.GetComponent<RectTransform>();
+            foundRect.anchoredPosition = new Vector2(0f, 190f);
+            var foundImage = foundPanel.GetComponent<Image>();
+            if (foundImage != null) foundImage.raycastTarget = false;
+            var outline = foundPanel.AddComponent<Outline>();
+            outline.effectColor = new Color(0.85f, 0.7f, 0.32f, 0.6f);
+            outline.effectDistance = new Vector2(3f, 3f);
+            AddText(foundPanel.transform, "FoundTitle", TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -28f),
+                new Vector2(1200f, 60f), 34, new Color(0.98f, 0.82f, 0.45f), "MILA / YOU FOUND");
+            foundText = AddText(foundPanel.transform, "FoundBody", TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(50f, -100f),
+                new Vector2(1200f, 190f), 34, new Color(0.95f, 0.92f, 0.82f));
+            foundText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            foundText.verticalOverflow = VerticalWrapMode.Overflow;
+            foundPanel.SetActive(false);
+        }
+
+        public void ShowFound(string hi, string en)
+        {
+            if (foundPanel == null) return;
+            if (!string.IsNullOrEmpty(hi)) lastFoundHi = hi;
+            if (!string.IsNullOrEmpty(en)) lastFoundEn = en;
+            RefreshFound();
+            foundPanel.SetActive(true);
+            foundUntil = Time.unscaledTime + 5f;
+        }
+
+        void ShowFoundLast()
+        {
+            if (foundPanel == null || string.IsNullOrEmpty(lastFoundHi) && string.IsNullOrEmpty(lastFoundEn)) return;
+            RefreshFound();
+            foundPanel.SetActive(true);
+            foundUntil = Time.unscaledTime + 5f;
+        }
+
+        void RefreshFound()
+        {
+            if (foundText == null) return;
+            string first = EnglishPrimary ? lastFoundEn : lastFoundHi;
+            string second = EnglishPrimary ? lastFoundHi : lastFoundEn;
+            foundText.text = "<size=34><color=#f6efdc>" + (first ?? "") + "</color></size>" +
+                             (string.IsNullOrEmpty(second) ? "" : "\n<size=26><color=#bcb8a6>" + second + "</color></size>");
         }
 
         void BuildCaught()
@@ -378,12 +437,21 @@ namespace Ridehli
             tipButtonLabel.text = tipIndex >= Tips.Length - 1 ? "Samajh gaya / Got it" : "Aage / Next";
         }
 
-        public void ShowAnswer(Paheli riddle, bool englishPrimary)
+        public void ShowAnswer(Paheli riddle, bool englishPrimary, string foundHi = null, string foundEn = null)
         {
             EnglishPrimary = englishPrimary;
             answerPanel.SetActive(true);
             crtPanel.SetActive(false);
-            answerTitle.text = Pair(riddle.TextHinglish, riddle.TextEnglish, 34, 30);
+            if (!string.IsNullOrEmpty(foundHi)) lastFoundHi = foundHi;
+            if (!string.IsNullOrEmpty(foundEn)) lastFoundEn = foundEn;
+            answerTitle.text = Pair(riddle.TextHinglish, riddle.TextEnglish, 32, 28);
+            if (answerRecall != null)
+            {
+                string found = EnglishPrimary ? lastFoundEn : lastFoundHi;
+                answerRecall.text = string.IsNullOrEmpty(found)
+                    ? ""
+                    : "<size=24><color=#d9c07a>Mila / Found: </color><color=#c9c4b2>" + found + "</color></size>";
+            }
             for (int i = 0; i < 4; i++)
             {
                 answerTexts[i].text = Pair(riddle.Options[i].Hinglish, riddle.Options[i].English, 36, 26);
@@ -517,6 +585,10 @@ namespace Ridehli
             {
                 toastLabel.text = "";
                 toastUntil = 0f;
+            }
+            if (foundPanel != null && foundPanel.activeSelf && Time.unscaledTime > foundUntil)
+            {
+                foundPanel.SetActive(false);
             }
         }
 

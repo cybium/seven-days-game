@@ -845,8 +845,23 @@ namespace Ridehli.EditorTools
             spot.zoneId = zoneId;
             GameObject prop = RidehliProps.Place(go.transform, propName, Vector3.zero, 16f, floorY, false, name + "Prop");
             if (prop == null) prop = GenericEvidence(go.transform);
+            // A tiny glint so the eye can find it in torchlight: no waypoint, no arrow.
+            SphereMeshObject(prop.transform, "Glint", new Vector3(0f, 0.07f, 0f), 0.014f, EvidenceGlintMaterial());
             prop.SetActive(false);
             spot.prop = prop;
+        }
+
+        static Material evidenceGlint;
+
+        static Material EvidenceGlintMaterial()
+        {
+            if (evidenceGlint != null) return evidenceGlint;
+            evidenceGlint = Lit("EvidenceGlint", null, new Color(1f, 0.95f, 0.8f), 0.75f, 0f);
+            evidenceGlint.EnableKeyword("_EMISSION");
+            evidenceGlint.SetColor("_EmissionColor", new Color(1.5f, 1.4f, 1.1f));
+            evidenceGlint.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+            EditorUtility.SetDirty(evidenceGlint);
+            return evidenceGlint;
         }
 
         static GameObject GenericEvidence(Transform parent)

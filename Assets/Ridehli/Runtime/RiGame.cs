@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using Ridehli.Core;
@@ -291,7 +291,7 @@ namespace Ridehli
         public void LanguageChanged()
         {
             if (Session != null && Session.Riddle != null && hud != null)
-                hud.ShowAnswer(Session.Riddle, hud.EnglishPrimary);
+                hud.ShowAnswer(Session.Riddle, hud.EnglishPrimary, foundHi, foundEn);
         }
 
         void StartRun(int seed)
@@ -307,6 +307,8 @@ namespace Ridehli
             runEnded = false;
             carriedZone = -1;
             carriedId = null;
+            foundHi = null;
+            foundEn = null;
             penaltyWarned = -1f;
             IsHiding = false;
             activeHide = null;
@@ -525,7 +527,7 @@ namespace Ridehli
                     if (hud != null && Session.Riddle != null)
                     {
                         hud.HideAnswer();
-                        hud.ShowAnswer(Session.Riddle, hud.EnglishPrimary);
+                        hud.ShowAnswer(Session.Riddle, hud.EnglishPrimary, foundHi, foundEn);
                         hud.SetSubtitle("Jawab do.", "Answer now.");
                     }
                     break;
@@ -696,8 +698,13 @@ namespace Ridehli
             {
                 hud.SetCarried(Pretty(carriedId));
                 hud.Flash("Saaman mila: " + Pretty(carriedId), "Evidence: " + carriedId);
+                foundHi = Session != null && Session.Riddle != null ? Session.Riddle.EvidenceHintHinglish : null;
+                foundEn = Session != null && Session.Riddle != null ? Session.Riddle.EvidenceHintEnglish : null;
+                hud.ShowFound(foundHi, foundEn);
             }
         }
+
+        string foundHi, foundEn;
 
         static string Pretty(string id)
         {
