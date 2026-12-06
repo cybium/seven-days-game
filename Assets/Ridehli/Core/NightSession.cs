@@ -15,17 +15,27 @@ namespace Ridehli.Core
     {
         private readonly List<Survivor> survivors = new List<Survivor>();
         private readonly GameEventQueue events = new GameEventQueue();
+        private readonly BotIntentQueue botIntents = new BotIntentQueue();
+        private readonly SeatTable seats = new SeatTable();
+        private readonly EvidenceState evidence = new EvidenceState();
+        private readonly SearchLog search = new SearchLog();
+        private readonly Dictionary<int, LivingBotPolicy> livingPolicies = new Dictionary<int, LivingBotPolicy>();
+        private readonly Dictionary<int, DeadBotPolicy> deadPolicies = new Dictionary<int, DeadBotPolicy>();
         private readonly SeededRandom random;
         private readonly EntityBrain entity;
         private readonly NightDirector director;
         private readonly RelayLine relays;
         private readonly RunProgress run;
         private readonly int spawnZone;
+        private readonly int seed;
 
         private MoveTarget entityTarget;
         private Paheli riddle;
         private int resolvedNight;
         private int lastHeardZone;
+        private SoundEvent lastSound;
+        private bool hasLastSound;
+        private float sinceHeard;
         private bool started;
 
         public NightSession(Flat flat, int seed)
@@ -41,12 +51,14 @@ namespace Ridehli.Core
 
             Flat = flat;
             spawnZone = entitySpawnZone;
+            this.seed = seed;
             random = new SeededRandom(seed);
             entity = new EntityBrain(flat, random, events);
             director = new NightDirector(events);
             relays = new RelayLine(RelayZonesOf(flat), RelayNames());
             run = new RunProgress();
             lastHeardZone = -1;
+            sinceHeard = float.MaxValue;
         }
 
         public Flat Flat { get; private set; }
@@ -74,6 +86,30 @@ namespace Ridehli.Core
         public RunProgress Run
         {
             get { return run; }
+        }
+
+        /// <summary>Who occupies each chair: a person or a bot. Survivors are bound to seats for the run.</summary>
+        public SeatTable Seats
+        {
+            get { return seats; }
+        }
+
+        /// <summary>The night's evidence item as the host knows it. Never hand this to a bot.</summary>
+        public EvidenceState Evidence
+        {
+            get { return evidence; }
+        }
+
+        /// <summary>The team's shared search memory: swept rooms and per-survivor dwell.</summary>
+        public SearchLog Search
+        {
+            get { return search; }
+        }
+
+        /// <summary>Bot decisions for Unity to execute; drained by the presentation layer.</summary>
+        public BotIntentQueue BotIntents
+        {
+            get { return botIntents; }
         }
 
         /// <summary>The night's paheli, or null before the run starts.</summary>
@@ -130,6 +166,7 @@ namespace Ridehli.Core
                 throw new InvalidOperationException("Survivors must be added before the run starts.");
             Survivor survivor = new Survivor(survivors.Count, name);
             survivors.Add(survivor);
+            seats.Add(survivor.Id);
             return survivor.Id;
         }
 
@@ -148,6 +185,9 @@ namespace Ridehli.Core
         {
             if (!started || dt <= 0f || float.IsNaN(dt) || float.IsInfinity(dt))
                 return;
+
+            if (sinceHeard < float.MaxValue)
+                sinceHeard += dt;
 
             director.Tick(dt);
 
@@ -196,6 +236,9 @@ namespace Ridehli.Core
             if (!entity.Hear(sound))
                 return false;
             lastHeardZone = sound.Zone;
+            lastSound = sound;
+            hasLastSound = true;
+            sinceHeard = 0f;
             float level = Hearing.PerceivedLevel(Flat, sound, entity.Zone, entity.X, entity.Z);
             events.Enqueue(GameEvent.SoundHeard(director.Night, sound.Zone, level, sound.SourceId));
             return true;
@@ -237,7 +280,10 @@ namespace Ridehli.Core
             int safe = Flat.SafeRoomZone;
             if (safe >= 0 && survivor.Zone != safe)
                 return false;
-            return director.BringEvidence();
+            if (!director.BringEvidence())
+                return false;
+            evidence.MarkDelivered();
+            return true;
         }
 
         /// <summary>The living group's single answer for the night.</summary>
@@ -300,6 +346,166 @@ namespace Ridehli.Core
                 DeadIds().ToArray());
         }
 
+        /// <summary>
+        /// Host places tonight's evidence in a room. Only the authority may call this; bots are
+        /// never told the room, they only learn the item was there once a search finishes in it.
+        /// </summary>
+        public void SetEvidenceZone(int zone)
+        {
+            Flat.GetZone(zone);
+            evidence.SetZone(zone);
+        }
+
+        /// <summary>Unity reports that a person finished searching a room by hand.</summary>
+        public void MarkZoneSearched(int zone)
+        {
+            Flat.GetZone(zone);
+            search.MarkSearched(zone);
+        }
+
+        /// <summary>
+        /// A search finished in this survivor's room. True when it was the item's room and the
+        /// survivor now carries the item; false for every other room, so this cannot leak the place.
+        /// </summary>
+        public bool TryPickUpEvidence(int survivorId)
+        {
+            Survivor survivor = GetSurvivor(survivorId);
+            if (survivor == null || !survivor.Alive || survivor.Zone < 0)
+                return false;
+            if (!evidence.TryFind(survivorId, survivor.Zone))
+                return false;
+            search.MarkSearched(survivor.Zone);
+            return true;
+        }
+
+        /// <summary>
+        /// Let every bot seat decide once. Decisions land in <see cref="BotIntents"/> for Unity to
+        /// execute; nothing here moves a survivor or a body. Call after <see cref="Tick"/> with the
+        /// same dt, so the bots see the phase and clock the host just produced.
+        /// </summary>
+        public void TickBots(float dt)
+        {
+            if (!started || dt <= 0f || float.IsNaN(dt) || float.IsInfinity(dt))
+                return;
+
+            int safe = Flat.SafeRoomZone;
+            Seat[] all = seats.All;
+            for (int i = 0; i < all.Length; ++i)
+            {
+                Seat seat = all[i];
+                if (!seat.IsBot)
+                    continue;
+
+                Survivor survivor = GetSurvivor(seat.SurvivorId);
+                if (survivor == null)
+                    continue;
+
+                if (survivor.Alive)
+                    TickLivingBot(survivor, safe, dt);
+                else
+                    TickDeadBot(seat.SurvivorId, dt);
+            }
+        }
+
+        private void TickLivingBot(Survivor survivor, int safe, float dt)
+        {
+            LivingBotView view = BuildLivingView(survivor, safe);
+            BotIntent intent = LivingPolicyFor(survivor.Id).Tick(view, dt);
+
+            // Standing in the room you were told to search is the search: the dwell timer runs here,
+            // and only a finished search may discover the item. Nothing peeks at the answer first.
+            if (intent.Kind == BotIntentKind.MoveToZone || intent.Kind == BotIntentKind.MoveToPoint)
+            {
+                bool exploring = director.Phase == NightPhase.PowerCut && !evidence.Found &&
+                                 survivor.Zone == intent.Zone && survivor.Zone != safe;
+                if (exploring && search.Advance(survivor.Id, survivor.Zone, dt))
+                    TryPickUpEvidence(survivor.Id);
+            }
+
+            if (intent.HasIntent)
+                botIntents.Enqueue(intent);
+        }
+
+        private void TickDeadBot(int survivorId, float dt)
+        {
+            BotIntent intent = DeadPolicyFor(survivorId).Tick(CreateDeadView(), Flat, dt);
+            if (intent.Kind != BotIntentKind.BroadcastRelay)
+                return;
+
+            // The session is still the authority: rotation, cooldown and phase are checked there.
+            BroadcastMode mode = intent.Loud ? BroadcastMode.Loud : BroadcastMode.Soft;
+            if (Broadcast(survivorId, intent.RelayIndex, mode))
+                botIntents.Enqueue(intent);
+        }
+
+        private LivingBotView BuildLivingView(Survivor survivor, int safe)
+        {
+            int[] teammateZones = new int[survivors.Count];
+            int[] teammateIds = new int[survivors.Count];
+            int count = 0;
+            for (int i = 0; i < survivors.Count; ++i)
+            {
+                Survivor other = survivors[i];
+                if (other.Id == survivor.Id || !other.Alive)
+                    continue;
+                teammateIds[count] = other.Id;
+                teammateZones[count] = other.Zone;
+                ++count;
+            }
+            if (count != teammateIds.Length)
+            {
+                Array.Resize(ref teammateIds, count);
+                Array.Resize(ref teammateZones, count);
+            }
+
+            // A bot only knows about a cue if its own ears would have picked it up from where it stands.
+            int heardZone = -1;
+            float heardAge = float.MaxValue;
+            if (hasLastSound && sinceHeard < float.MaxValue &&
+                Hearing.IsAudible(Flat, lastSound, survivor.Zone, survivor.X, survivor.Z))
+            {
+                heardZone = lastSound.Zone;
+                heardAge = sinceHeard;
+            }
+
+            return new LivingBotView(
+                survivor.Id, survivor.Zone, survivor.X, survivor.Z, survivor.Hidden,
+                director.Phase, director.TimeLeft, safe,
+                teammateIds, teammateZones, search.ToArray(),
+                heardZone, heardAge, evidence.Found, evidence.CarrierId, Flat);
+        }
+
+        private LivingBotPolicy LivingPolicyFor(int survivorId)
+        {
+            LivingBotPolicy policy;
+            if (!livingPolicies.TryGetValue(survivorId, out policy))
+            {
+                policy = new LivingBotPolicy();
+                livingPolicies.Add(survivorId, policy);
+            }
+            return policy;
+        }
+
+        private DeadBotPolicy DeadPolicyFor(int survivorId)
+        {
+            DeadBotPolicy policy;
+            if (!deadPolicies.TryGetValue(survivorId, out policy))
+            {
+                policy = new DeadBotPolicy(survivorId, BotSeed(survivorId));
+                deadPolicies.Add(survivorId, policy);
+            }
+            return policy;
+        }
+
+        /// <summary>A seat's own stream, so two bots of the same run never share a coin flip.</summary>
+        private int BotSeed(int survivorId)
+        {
+            unchecked
+            {
+                return seed * 31 + survivorId * 7919 + 17;
+            }
+        }
+
         private bool HuntingActive()
         {
             return director.Phase == NightPhase.PowerCut ||
@@ -335,6 +541,12 @@ namespace Ridehli.Core
             entity.CanEnterSafeRoom = false;
             entityTarget = MoveTarget.None;
             lastHeardZone = -1;
+            lastSound = new SoundEvent(0, 0f, 0f, 0f, null);
+            hasLastSound = false;
+            sinceHeard = float.MaxValue;
+            evidence.ResetForNight();
+            search.Reset(Flat.ZoneCount);
+            botIntents.Clear();
             relays.BeginNight(night, DeadIds(), riddle);
 
             // The briefing happens in the safe room: every living survivor starts there.
